@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Homie: customer, cook and admin</title>
+<link rel="icon" href="img/icon-192.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-2@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans@5/600.css">
+<link rel="stylesheet" href="css/homie.css">
+<style>
+  body { padding: 24px 16px 48px; }
+  .wrap { max-width: 1320px; margin: 0 auto; }
+  .head { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+  .phones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 24px; }
+  .ph { display: flex; flex-direction: column; gap: 8px; }
+  .frame { border: 10px solid #2A2A1C; border-radius: 36px; overflow: hidden; height: 760px; background: var(--cream); box-shadow: 0 12px 40px rgba(42,42,28,.18); }
+  .frame iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .guide { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 16px; }
+  .guide .card p { margin: 6px 0 0; font-size: 14px; line-height: 20px; color: var(--muted); }
+  @media (max-width: 1000px) { .phones { grid-template-columns: 1fr; } .frame { display: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head"><img src="img/logo-sm.png" alt="homie" style="width:150px"><div class="grow"><h1>A home-cooked meal, sized for one.</h1><p class="body">The customer app, the cook app and the admin dashboard, running together. Act in one and watch the others update.</p></div></div>
+  <div class="guide">
+    <div class="card"><div class="label">1. Order as a customer</div><p>Pick a home state and an area such as Velachery (Chennai) or Kothrud (Pune). Use any 10-digit number. The code shows on screen in demo mode.</p></div>
+    <div class="card"><div class="label">2. Accept as the cook</div><p>Log in to the cook app as Lakshmi aunty with <span class="kbd">9000000101</span>, or sign up as a new cook through the chat.</p></div>
+    <div class="card"><div class="label">3. Run it as admin</div><p>Log in with <span class="kbd">9000000001</span>. Approve cooks, refund, pay out, and move the demo clock past the cut-off to test cooking and pickup.</p></div>
+  </div>
+  <div class="phones">
+    <div class="ph"><div class="row between"><h2>Customer app</h2><a href="customer.html" target="_blank" rel="noopener">Open full screen</a></div><div class="frame"><iframe src="customer.html" title="Customer app" allow="geolocation; camera; clipboard-write"></iframe></div></div>
+    <div class="ph"><div class="row between"><h2>Cook app</h2><a href="cook.html" target="_blank" rel="noopener">Open full screen</a></div><div class="frame"><iframe src="cook.html" title="Cook app" allow="geolocation; camera; clipboard-write"></iframe></div></div>
+    <div class="ph"><div class="row between"><h2>Admin</h2><a href="admin.html" target="_blank" rel="noopener">Open full screen</a></div><div class="frame"><iframe src="admin.html" title="Admin" allow="clipboard-write"></iframe></div></div>
+  </div>
+</div>
+</body>
+</html>

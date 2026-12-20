@@ -1,0 +1,10 @@
+{
+  "name": "homie",
+  "version": "0.1.0",
+  "description": "Homie MVP: pre-order a single-portion home-cooked meal from a nearby home cook and pick it up. Customer app, cook app and admin.",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "license": "UNLICENSED",
+  "private": true
+}
