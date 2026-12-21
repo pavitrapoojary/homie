@@ -5,8 +5,44 @@ const http = require('http'), https = require('https'), fs = require('fs'), path
 const { createCore } = require('./public/js/core.js');
 
 const PORT = +process.env.PORT || 3000;
+const IS_VERCEL = !!process.env.VERCEL;
 const DATA = path.join(__dirname, 'data'), DB = path.join(DATA, 'db.json'), UP = path.join(DATA, 'uploads');
-fs.mkdirSync(UP, { recursive: true });
+if (!IS_VERCEL) {
+  try { fs.mkdirSync(UP, { recursive: true }); } catch (e) { console.warn('Uploads dir unavailable:', e.message); }
+}
+
+/* If Vercel auto-bundles server.js as a serverless function, delegate directly to api/index.js */
+if (IS_VERCEL) {
+  const apiHandler = require('./api/index.js');
+  module.exports = (req, res) => {
+    const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+    if (url.pathname === '/health') {
+      req.url = '/api/health';
+      return apiHandler(req, res);
+    }
+    if (url.pathname.startsWith('/api/')) {
+      return apiHandler(req, res);
+    }
+    // Serve static files from public/ cleanly as a fallback
+    const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.gif': 'image/gif', '.ico': 'image/x-icon' };
+    let p = decodeURIComponent(url.pathname);
+    if (p === '/playground/customer' || p === '/playground/cook' || p === '/playground/admin') {
+      res.writeHead(302, { Location: '/playground.html?role=' + p.split('/').pop() });
+      return res.end();
+    }
+    const alias = { '/': '/index.html', '/demo': '/demo.html', '/playground': '/playground.html', '/customer': '/customer.html', '/cook': '/cook.html', '/admin': '/admin.html' };
+    p = alias[p] || p;
+    if (/^\/k\/[\w-]+$/.test(p)) p = '/customer.html';
+    const file = path.join(__dirname, 'public', path.normalize(p).replace(/^(\.\.[\/\\])+/, ''));
+    if (!file.startsWith(path.join(__dirname, 'public'))) { res.writeHead(403); return res.end(); }
+    fs.stat(file, (err, st) => {
+      if (err || !st.isFile()) { res.writeHead(404); return res.end('Not found'); }
+      res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': /\.(png|svg|jpg|webp)$/.test(file) ? 'public, max-age=86400' : 'no-cache' });
+      fs.createReadStream(file).pipe(res);
+    });
+  };
+  return;
+}
 
 /* ---------- persistence ---------- */
 let mem = null, timer = null;

@@ -137,7 +137,7 @@ module.exports = async (req, res) => {
   }
 
   // Health check endpoint to verify KV connectivity quickly
-  if (url.pathname === '/api/health') {
+  if (url.pathname === '/api/health' || url.pathname === '/health') {
     const kvConfigured = !!(KV_URL && KV_TOKEN);
     let kvOk = false;
     let errMsg = null;
