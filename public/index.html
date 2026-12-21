@@ -1,40 +1,987 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Homie: customer, cook and admin</title>
-<link rel="icon" href="img/icon-192.png">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-2@5/700.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans@5/400.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans@5/600.css">
-<link rel="stylesheet" href="css/homie.css">
-<style>
-  body { padding: 24px 16px 48px; }
-  .wrap { max-width: 1320px; margin: 0 auto; }
-  .head { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
-  .phones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 24px; }
-  .ph { display: flex; flex-direction: column; gap: 8px; }
-  .frame { border: 10px solid #2A2A1C; border-radius: 36px; overflow: hidden; height: 760px; background: var(--cream); box-shadow: 0 12px 40px rgba(42,42,28,.18); }
-  .frame iframe { width: 100%; height: 100%; border: 0; display: block; }
-  .guide { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 16px; }
-  .guide .card p { margin: 6px 0 0; font-size: 14px; line-height: 20px; color: var(--muted); }
-  @media (max-width: 1000px) { .phones { grid-template-columns: 1fr; } .frame { display: none; } }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Homie — Missing home-cooked meals?</title>
+  <link rel="icon" href="img/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Kalam:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/fill/style.css">
+  <style>
+    :root {
+      --bg: #FBF6EC;
+      --bg-warm: #F8F0E1;
+      --forest: #17341B;
+      --forest-2: #224B27;
+      --sage: #E6EFD8;
+      --sage-deep: #BBD09D;
+      --orange: #E85E1E;
+      --orange-2: #F0712F;
+      --amber: #EE9B1B;
+      --blush: #FCE6DE;
+      --blush-deep: #F6C5B8;
+      --ink: #222823;
+      --muted: #5A5F5A;
+      --ff-hand: 'Kalam', 'Caveat', cursive;
+      --ff-script: 'Caveat', cursive;
+      --ff-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--ff-sans);
+      color: var(--ink);
+      background: var(--bg);
+      overflow-x: clip;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font-family: inherit;
+    }
+
+    /* ---------- Full-bleed Hero Stage with Organic Right Photo ---------- */
+    .stage {
+      position: relative;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 12% 18%, rgba(255, 240, 206, .7) 0%, transparent 45%),
+        radial-gradient(circle at 6% 88%, rgba(246, 232, 206, .55) 0%, transparent 42%),
+        var(--bg);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Sweeping Right Hero Cook Photograph masked smoothly into the cream wave */
+    .hero-photo-wrap {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 58%;
+      height: 540px;
+      z-index: 1;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .hero-photo-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 62% 18%;
+      display: block;
+      -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, .35) 16%, rgba(0, 0, 0, .92) 34%, #000 100%),
+        linear-gradient(180deg, #000 0%, #000 72%, transparent 100%);
+      -webkit-mask-composite: source-in;
+      mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, .35) 16%, rgba(0, 0, 0, .92) 34%, #000 100%),
+        linear-gradient(180deg, #000 0%, #000 72%, transparent 100%);
+      mask-composite: intersect;
+    }
+
+    /* Soft organic cream arch sweeping over top-left edge of photo */
+    .hero-wave {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 100%;
+      height: 220px;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* Playful tiny burst rays near cook's head */
+    .hero-rays-cook {
+      position: absolute;
+      right: 33%;
+      top: 94px;
+      width: 44px;
+      height: 44px;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    /* ---------- Top Navbar ---------- */
+    .nav {
+      position: relative;
+      z-index: 20;
+      max-width: 1240px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 18px 40px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+    }
+
+    .brand-logo {
+      height: 46px;
+      width: auto;
+      display: block;
+    }
+
+    .nav-div {
+      width: 1px;
+      height: 26px;
+      background: rgba(88, 76, 56, .2);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .nav-links a {
+      padding: 7px 18px;
+      border-radius: 999px;
+      font: 600 14.5px/18px var(--ff-sans);
+      color: #2A2F2A;
+      transition: background .16s, color .16s;
+    }
+
+    .nav-links a:hover {
+      background: rgba(255, 255, 255, .6);
+      color: var(--forest);
+    }
+
+    .nav-links a.on {
+      background: #E4EBD6;
+      color: var(--forest);
+      font-weight: 700;
+    }
+
+    /* Top-right Profile Avatar Dropdown */
+    .prof-wrap {
+      position: relative;
+    }
+
+    .prof-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 3px 10px 3px 3px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, .75);
+      background: rgba(255, 255, 255, .72);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 14px rgba(29, 38, 33, .08);
+      cursor: pointer;
+      color: var(--ink);
+    }
+
+    .prof-btn img {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      object-fit: cover;
+      object-position: center top;
+      display: block;
+    }
+
+    .prof-btn i {
+      font-size: 13px;
+      color: #3D423D;
+    }
+
+    .prof-menu {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 10px);
+      width: 232px;
+      background: #FFFFFF;
+      border: 1.5px solid #E5DAC4;
+      border-radius: 16px;
+      box-shadow: 0 22px 48px rgba(29, 38, 33, .22);
+      padding: 8px;
+      display: none;
+      z-index: 999;
+      opacity: 1;
+    }
+
+    .prof-menu.open {
+      display: block;
+    }
+
+    .prof-menu a {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      font: 600 13px/16px var(--ff-sans);
+      color: var(--ink);
+      transition: background .14s;
+    }
+
+    .prof-menu a:hover {
+      background: #F5F1E6;
+      color: var(--forest);
+    }
+
+    .prof-menu a i {
+      font-size: 16px;
+      color: var(--forest-2);
+    }
+
+    .prof-sep {
+      height: 1px;
+      background: #EFE9DC;
+      margin: 5px 6px;
+    }
+
+    /* ---------- Main Content Container ---------- */
+    .wrap {
+      position: relative;
+      z-index: 10;
+      max-width: 1240px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 18px 40px 28px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* Hero Headline & Search Bar */
+    .hero-copy {
+      position: relative;
+      max-width: 560px;
+      padding-top: 22px;
+      margin-bottom: 34px;
+    }
+
+    .hero-rays-l {
+      position: absolute;
+      left: -34px;
+      top: 12px;
+      width: 44px;
+      height: 44px;
+      pointer-events: none;
+    }
+
+    .hero-h1 {
+      margin: 0;
+      font: 700 clamp(38px, 4.6vw, 56px)/1.05 var(--ff-hand);
+      color: var(--forest);
+      letter-spacing: -0.5px;
+    }
+
+    .hero-heart {
+      display: inline-block;
+      width: 42px;
+      height: 42px;
+      vertical-align: -4px;
+      margin-left: 4px;
+    }
+
+    .hero-sub {
+      margin: 10px 0 22px;
+      font: 500 clamp(17px, 1.8vw, 22px)/1.35 var(--ff-sans);
+      color: #313731;
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .cooking-word {
+      position: relative;
+      display: inline-block;
+      font: 700 clamp(26px, 2.7vw, 34px)/1 var(--ff-script);
+      color: #E58E17;
+      padding-right: 4px;
+    }
+
+    .cooking-word svg {
+      position: absolute;
+      left: -2px;
+      right: -4px;
+      bottom: -8px;
+      width: 108%;
+      height: 12px;
+      pointer-events: none;
+    }
+
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      max-width: 456px;
+      height: 54px;
+      padding: 6px 6px 6px 18px;
+      border-radius: 999px;
+      background: #FFFFFF;
+      border: 1.5px solid #EDE4D4;
+      box-shadow: 0 12px 30px rgba(82, 62, 28, .08);
+      transition: border-color .16s, box-shadow .16s;
+    }
+
+    .search-box:focus-within {
+      border-color: var(--forest-2);
+      box-shadow: 0 14px 34px rgba(23, 52, 27, .12);
+    }
+
+    .search-box i.ph-magnifying-glass {
+      font-size: 19px;
+      color: #545954;
+      flex-shrink: 0;
+    }
+
+    .search-box input {
+      flex: 1;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      font: 500 14.5px/18px var(--ff-sans);
+      color: var(--ink);
+      min-width: 0;
+    }
+
+    .search-box input::placeholder {
+      color: #8A8F8A;
+    }
+
+    .search-go {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 0;
+      background: var(--forest);
+      color: #FFFFFF;
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform .14s, background .14s;
+    }
+
+    .search-go:hover {
+      background: var(--forest-2);
+      transform: scale(1.04);
+    }
+
+    /* ---------- Dual Signature Cards ---------- */
+    .cards2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      position: relative;
+      z-index: 4;
+    }
+
+    .hcard {
+      position: relative;
+      border-radius: 26px;
+      overflow: hidden;
+      padding: 26px 0 22px 28px;
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      align-items: center;
+      min-height: 238px;
+      border: 1.5px solid rgba(255, 255, 255, .85);
+      box-shadow: 0 18px 42px rgba(72, 54, 24, .09), 0 3px 10px rgba(29, 38, 33, .04);
+      transition: transform .2s ease, box-shadow .2s ease;
+    }
+
+    .hcard:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 24px 50px rgba(72, 54, 24, .13);
+    }
+
+    .hcard.food {
+      background: linear-gradient(135deg, #FFFDF8 0%, #FAF7ED 100%);
+    }
+
+    .hcard.cook {
+      background: linear-gradient(135deg, #FFFBF8 0%, #FDEEE8 100%);
+    }
+
+    /* Sweeping organic pastel blobs behind food photos */
+    .hcard .blob {
+      position: absolute;
+      right: -40px;
+      top: -40px;
+      bottom: -40px;
+      width: 60%;
+      border-radius: 54% 46% 38% 62% / 58% 42% 58% 42%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .hcard.food .blob {
+      background: radial-gradient(circle at 40% 50%, #D9E5C1 0%, #C7D9A7 100%);
+      opacity: .85;
+    }
+
+    .hcard.cook .blob {
+      background: radial-gradient(circle at 40% 50%, #FBE0D5 0%, #F8CBC0 100%);
+      opacity: .85;
+    }
+
+    .hc-left {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      padding-right: 10px;
+    }
+
+    .hc-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font: 700 15.5px/19px var(--ff-sans);
+      margin-bottom: 12px;
+    }
+
+    .hc-pill i {
+      font-size: 18px;
+    }
+
+    .hcard.food .hc-pill {
+      background: #E3ECD2;
+      color: var(--forest);
+    }
+
+    .hcard.cook .hc-pill {
+      background: #FCE0D5;
+      color: #542211;
+    }
+
+    .hc-copy {
+      margin: 0 0 18px;
+      font: 500 15px/1.42 var(--ff-sans);
+      color: #2B312C;
+      max-width: 240px;
+    }
+
+    .hc-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 44px;
+      padding: 0 24px;
+      border-radius: 999px;
+      border: 0;
+      color: #FFFFFF;
+      font: 700 14.5px/16px var(--ff-sans);
+      cursor: pointer;
+      transition: transform .14s, filter .14s;
+      margin-bottom: 16px;
+    }
+
+    .hc-btn.food {
+      background: var(--forest);
+      box-shadow: 0 8px 18px rgba(23, 52, 27, .24);
+    }
+
+    .hc-btn.cook {
+      background: var(--orange);
+      box-shadow: 0 8px 18px rgba(232, 94, 30, .28);
+    }
+
+    .hc-btn:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+
+    .hc-proof {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font: 600 12.5px/15px var(--ff-sans);
+      color: #484E49;
+    }
+
+    .av-stack {
+      display: flex;
+      align-items: center;
+    }
+
+    .av-stack img {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      object-fit: cover;
+      object-position: center top;
+      border: 2px solid #FFFFFF;
+      margin-left: -7px;
+    }
+
+    .av-stack img:first-child {
+      margin-left: 0;
+    }
+
+    .hc-proof i.ph-crown {
+      font-size: 18px;
+      color: #E2A220;
+    }
+
+    .hc-right {
+      position: relative;
+      z-index: 2;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    .hc-photo-food {
+      width: 222px;
+      height: 188px;
+      object-fit: cover;
+      border-radius: 50% 0 0 50%;
+      margin-right: -8px;
+      box-shadow: -10px 10px 26px rgba(45, 62, 28, .18);
+      border: 4px solid rgba(255, 255, 255, .65);
+    }
+
+    .hc-photo-prep {
+      width: 236px;
+      height: 186px;
+      object-fit: cover;
+      border-radius: 22px 0 0 22px;
+      margin-right: -2px;
+      box-shadow: -10px 12px 28px rgba(138, 66, 38, .16);
+      border: 3px solid rgba(255, 255, 255, .7);
+    }
+
+    .hc-sparks {
+      position: absolute;
+      left: -10px;
+      bottom: 28px;
+      width: 28px;
+      height: 28px;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .hcard.cook .hc-sparks {
+      left: -4px;
+      top: 20px;
+      bottom: auto;
+    }
+
+    /* ---------- Bottom Trust Bar ---------- */
+    .trust-bar {
+      position: relative;
+      z-index: 4;
+      margin: 28px auto 0;
+      max-width: 1040px;
+      width: 100%;
+      padding: 15px 34px;
+      border-radius: 22px;
+      background: rgba(255, 253, 248, .86);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(235, 226, 208, .85);
+      box-shadow: 0 10px 28px rgba(72, 54, 24, .06);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+
+    .pick-tag {
+      position: relative;
+      font: 700 24px/1 var(--ff-script);
+      color: var(--forest);
+      padding-right: 26px;
+      border-right: 1px solid #E2D9C7;
+      white-space: nowrap;
+    }
+
+    .pick-tag svg {
+      position: absolute;
+      left: 2px;
+      bottom: -7px;
+      width: 140px;
+      height: 10px;
+    }
+
+    .trust-items {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .t-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font: 600 13.5px/16px var(--ff-sans);
+      color: #2B312C;
+    }
+
+    .t-item i {
+      font-size: 22px;
+    }
+
+    .t-item.g i {
+      color: #537A37;
+    }
+
+    .t-item.o i {
+      color: #B8523A;
+    }
+
+    /* Bottom-right botanical leaf sprig */
+    .leaf-br {
+      position: absolute;
+      right: -14px;
+      bottom: -16px;
+      width: 180px;
+      height: 170px;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    /* ---------- Compact Below-the-Fold Story & Demo Links ---------- */
+    .story {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 44px 40px 56px;
+    }
+
+    .story-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 24px;
+      align-items: center;
+      background: #FFFFFF;
+      border: 1px solid #EAE0CE;
+      border-radius: 24px;
+      padding: 28px 32px;
+      box-shadow: 0 12px 30px rgba(72, 54, 24, .06);
+    }
+
+    .story-grid h2 {
+      margin: 0 0 8px;
+      font: 700 28px/1.15 var(--ff-hand);
+      color: var(--forest);
+    }
+
+    .story-grid p {
+      margin: 0;
+      font-size: 14.5px;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    .demo-links {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .dl-btn {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1.5px solid #EAE0CE;
+      background: #FFFBF4;
+      font: 700 13px/16px var(--ff-sans);
+      color: var(--ink);
+      transition: all .15s;
+    }
+
+    .dl-btn:hover {
+      border-color: var(--forest);
+      background: #EDF3E6;
+      color: var(--forest);
+    }
+
+    .dl-btn i {
+      font-size: 18px;
+      color: var(--forest-2);
+    }
+
+    .dl-btn.accent {
+      background: linear-gradient(135deg, #F5C662 0%, #EAA932 100%);
+      border-color: #E3A026;
+      color: #2A210D;
+    }
+
+    .dl-btn.accent i {
+      color: #2A210D;
+    }
+
+    footer {
+      text-align: center;
+      padding: 0 24px 32px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 1040px) {
+      .hero-photo-wrap {
+        width: 100%;
+        opacity: .22;
+        height: 420px;
+      }
+
+      .hero-rays-cook,
+      .leaf-br {
+        display: none;
+      }
+
+      .cards2 {
+        grid-template-columns: 1fr;
+        max-width: 560px;
+        margin: 0 auto;
+      }
+
+      .story-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .pick-tag {
+        border-right: 0;
+        padding-right: 0;
+      }
+
+      .trust-bar {
+        justify-content: center;
+        text-align: center;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .nav {
+        padding: 14px 16px;
+      }
+
+      .nav-div,
+      .nav-links {
+        display: none;
+      }
+
+      .wrap {
+        padding: 12px 16px 24px;
+      }
+
+      .hcard {
+        grid-template-columns: 1fr;
+        padding: 20px;
+        min-height: auto;
+      }
+
+      .hc-right {
+        display: none;
+      }
+
+      .hc-copy {
+        max-width: none;
+      }
+
+      .demo-links {
+        grid-template-columns: 1fr;
+      }
+
+      .story {
+        padding: 28px 16px 40px;
+      }
+    }
+  </style>
 </head>
+
 <body>
-<div class="wrap">
-  <div class="head"><img src="img/logo-sm.png" alt="homie" style="width:150px"><div class="grow"><h1>A home-cooked meal, sized for one.</h1><p class="body">The customer app, the cook app and the admin dashboard, running together. Act in one and watch the others update.</p></div><div class="row wrap gap8"><a href="demo.html" class="btn accent" style="width:auto;white-space:nowrap;padding:0 20px">Walkthrough Demo →</a><a href="playground.html?role=customer" class="btn secondary" style="width:auto;white-space:nowrap;padding:0 16px">Playgrounds</a></div></div>
-  <div class="guide">
-    <div class="card"><div class="label">1. Order as a customer</div><p>Pick Maharashtra, Tamil Nadu or Karnataka and an area such as Kothrud (Pune), Velachery (Chennai) or Indiranagar (Bengaluru). Use any 10-digit number. The code shows on screen in demo mode.</p><a href="playground.html?role=customer" class="btn small secondary mt12" style="width:auto">Customer Playground →</a></div>
-    <div class="card"><div class="label">2. Accept as the cook</div><p>Log in as Lakshmi aunty (<span class="kbd">9000000101</span>, Chennai), Sunita aunty (<span class="kbd">9000000104</span>, Pune) or Kavya didi (<span class="kbd">9000000103</span>, Bengaluru), or sign up via the chat.</p><a href="playground.html?role=cook" class="btn small secondary mt12" style="width:auto">Cook Playground →</a></div>
-    <div class="card"><div class="label">3. Run it as admin</div><p>Log in with <span class="kbd">9000000001</span>. Approve cooks, refund, pay out, and move the demo clock past the cut-off to test cooking and pickup.</p><a href="playground.html?role=admin" class="btn small secondary mt12" style="width:auto">Admin Playground →</a></div>
+
+  <div class="stage">
+    <!-- Right Hero Cook Photo -->
+    <div class="hero-photo-wrap" aria-hidden="true">
+      <img src="img/home-hero-cook.jpg" alt="" onerror="this.src='img/landing-cook-hero.jpg'">
+    </div>
+    <!-- Gentle top cream wave -->
+    <svg class="hero-wave" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 0h1440v48c-160-38-340-48-510 24-130 56-260 112-430 112C300 184 130 156 0 120Z" fill="#FBF6EC"
+        opacity=".92" />
+    </svg>
+
+    <!-- Playful burst rays near cook -->
+    <svg class="hero-rays-cook" viewBox="0 0 48 48" fill="none" stroke="#5A533D" stroke-width="2.6"
+      stroke-linecap="round" aria-hidden="true">
+      <path d="M12 10L6 4M20 18L10 16M18 30L10 34" />
+    </svg>
+
+    <!-- Topbar -->
+    <header class="nav">
+      <div class="nav-left">
+        <a href="/" aria-label="Homie home">
+          <img class="brand-logo" src="img/logo-sm.png" alt="homie">
+        </a>
+        <span class="nav-div" aria-hidden="true"></span>
+        <nav class="nav-links" aria-label="Primary">
+          <a class="on" href="/">Home</a>
+          <a href="/demo">Demo Walk</a>
+          <a href="/playground/customer">Playground</a>
+          <a href="/admin">Admin</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <!-- Hero Headline + Search -->
+      <section class="hero-copy">
+        <svg class="hero-rays-l" viewBox="0 0 48 48" fill="none" stroke="#F0A52B" stroke-width="3.2"
+          stroke-linecap="round" aria-hidden="true">
+          <path d="M22 10L16 2M14 22L2 20M16 34L6 40" />
+        </svg>
+        <h1 class="hero-h1">Missing home-cooked<br>meals?
+          <svg class="hero-heart" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <path
+              d="M24 41C19 35 7 26 7 15.5 7 10.5 11 7 15.5 7c3.5 0 6.5 2 8.5 5 2-3 5-5 8.5-5C37 7 41 10.5 41 15.5 41 26 29 35 24 41Z"
+              stroke="#E8652B" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </h1>
+        <div class="hero-sub">
+          <span>Your neighborhood kitchen is</span>
+          <span class="cooking-word">cooking.
+            <svg viewBox="0 0 130 14" fill="none" aria-hidden="true">
+              <path d="M3 9c38-6 82-5 124-2" stroke="#F0A52B" stroke-width="3.2" stroke-linecap="round" />
+            </svg>
+          </span>
+        </div>
+      </section>
+
+      <!-- Two Main Action Cards -->
+      <section class="cards2">
+        <!-- Left: Customer -->
+        <article class="hcard food">
+          <div class="blob" aria-hidden="true"></div>
+          <div class="hc-left">
+            <div class="hc-pill"><i class="ph-fill ph-fork-knife"></i> Craving home food?</div>
+            <p class="hc-copy">Order from verified home kitchens near you</p>
+            <a class="hc-btn food" href="/customer">Order now <i class="ph ph-arrow-right"></i></a>
+            <div class="hc-proof">
+              <span class="av-stack">
+                <img src="img/cook-ramesh.jpg" alt="">
+                <img src="img/cook-sunita.jpg" alt="">
+                <img src="img/cook-kavitha.jpg" alt="">
+              </span>
+              <span>Join happy customers</span>
+            </div>
+          </div>
+          <div class="hc-right">
+            <svg class="hc-sparks" viewBox="0 0 32 32" fill="none" stroke="#2D4A22" stroke-width="2.2"
+              stroke-linecap="round" aria-hidden="true">
+              <path d="M18 10L8 4M18 18L6 18M20 26L10 30" />
+            </svg>
+            <img class="hc-photo-food" src="img/home-card-pulao.jpg" alt="Bowl of warm homemade vegetable pulao"
+              onerror="this.src='img/dish-bisi-bele-bath.jpg'">
+          </div>
+        </article>
+
+        <!-- Right: Cook -->
+        <article class="hcard cook">
+          <div class="blob" aria-hidden="true"></div>
+          <div class="hc-left">
+            <div class="hc-pill"><i class="ph ph-chef-hat"></i> Love cooking?</div>
+            <p class="hc-copy">Share your meals and turn your passion into income</p>
+            <a class="hc-btn cook" href="/cook">Start Cooking <i class="ph ph-arrow-right"></i></a>
+            <div class="hc-proof">
+              <i class="ph-fill ph-crown"></i>
+              <span>Join home chefs</span>
+            </div>
+          </div>
+          <div class="hc-right">
+            <svg class="hc-sparks" viewBox="0 0 32 32" fill="none" stroke="#4D6832" stroke-width="2.2"
+              stroke-linecap="round" aria-hidden="true">
+              <path d="M14 20L6 10M20 18L16 6M26 22L28 12" />
+            </svg>
+            <img class="hc-photo-prep" src="img/home-card-prep.jpg"
+              alt="Fresh tomatoes, herbs and spices on a wooden board"
+              onerror="this.src='img/dish-maharashtrian-thali.jpg'">
+          </div>
+        </article>
+      </section>
+
+      <!-- Bottom Trust Bar -->
+      <div class="trust-bar">
+        <div class="pick-tag">Pick. Cook. Enjoy!
+          <svg viewBox="0 0 150 12" fill="none" aria-hidden="true">
+            <path d="M4 8c46-5 98-5 142-2" stroke="#F0A52B" stroke-width="3" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div class="trust-items">
+          <div class="t-item g"><i class="ph-fill ph-house-line"></i><span>Trusted Home Kitchens</span></div>
+          <div class="t-item g"><i class="ph-fill ph-shield-check"></i><span>Safe &amp; Verified</span></div>
+          <div class="t-item o"><i class="ph ph-heart"></i><span>Delicious &amp; Fresh</span></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Soft olive-sage botanical sprig bottom right -->
+    <svg class="leaf-br" viewBox="0 0 180 170" fill="none" aria-hidden="true">
+      <path d="M142 168C124 114 96 68 58 24" stroke="#6E8F50" stroke-width="2.4" stroke-linecap="round" />
+      <path d="M116 118c-30-2-48-18-50-44 26 2 44 18 50 44Z" fill="#89A96A" opacity=".82" />
+      <path d="M92 78c-28-6-42-24-38-50 24 8 36 26 38 50Z" fill="#7C9D5D" opacity=".84" />
+      <path d="M126 110c8-28 24-46 50-48-6 26-24 44-50 48Z" fill="#92B273" opacity=".8" />
+      <path d="M144 148c10-26 24-38 40-40-4 22-18 36-40 40Z" fill="#7E9E60" opacity=".76" />
+    </svg>
   </div>
-  <div class="phones">
-    <div class="ph"><div class="row between"><h2>Customer app</h2><a href="customer.html" target="_blank" rel="noopener">Open full screen</a></div><div class="frame"><iframe src="customer.html" title="Customer app" allow="geolocation; camera; clipboard-write"></iframe></div></div>
-    <div class="ph"><div class="row between"><h2>Cook app</h2><a href="cook.html" target="_blank" rel="noopener">Open full screen</a></div><div class="frame"><iframe src="cook.html" title="Cook app" allow="geolocation; camera; clipboard-write"></iframe></div></div>
-    <div class="ph"><div class="row between"><h2>Admin</h2><a href="admin.html" target="_blank" rel="noopener">Open full screen</a></div><div class="frame"><iframe src="admin.html" title="Admin" allow="clipboard-write"></iframe></div></div>
-  </div>
-</div>
+
+  <script>
+    // Profile dropdown toggle
+    const btn = document.getElementById('profBtn');
+    const menu = document.getElementById('profMenu');
+    if (btn && menu) {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const open = menu.classList.toggle('open');
+        btn.setAttribute('aria-expanded', open);
+      });
+      document.addEventListener('click', () => {
+        menu.classList.remove('open');
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    }
+    // Search bar routes straight to Customer app
+    const form = document.getElementById('searchForm');
+    if (form) {
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        location.href = '/customer#/kitchens';
+      });
+    }
+  </script>
+
 </body>
+
 </html>

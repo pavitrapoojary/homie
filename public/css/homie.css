@@ -3457,10 +3457,14 @@ body.admin .tabbar {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  border: 2px solid #FFFFFF;
-  box-shadow: 0 2px 8px rgba(29, 38, 33, .12);
+  border: 1.5px solid #DCE7DF;
+  box-shadow: 0 2px 8px rgba(29, 38, 33, .08);
   padding: 0;
-  background: var(--butter-soft);
+  background: #E8F3EB;
+  color: var(--green);
+  display: grid;
+  place-items: center;
+  font-size: 17px;
   cursor: pointer;
   flex-shrink: 0;
   overflow: visible;

@@ -360,7 +360,7 @@
       name: 'Maharashtrian home thali',
       desc: '1 plate: 2 chapati, bhaji, varan bhaat, koshimbir',
       price: 95, veg: true, capacity: 10, meals: ['lunch', 'dinner'],
-      photo: 'img/dish-maharashtrian-thali.jpg',
+      photo: 'img/dish-varan-bhaat.jpg',
       options: { spice: true, lessOil: true, noOnion: true, noGarlic: true, extras: [{ name: 'Extra chapati', price: 10 }] }
     }, 'cook');
     state.dishId = d.id;
@@ -368,7 +368,7 @@
       name: 'Pithla bhakri with thecha',
       desc: '1 plate: warm pithla, 2 jowar bhakri, green thecha',
       price: 75, veg: true, capacity: 8, meals: ['lunch'],
-      photo: 'img/dish-pithla-bhakri.jpg',
+      photo: 'img/dish-masale-bhaat.jpg',
       options: { spice: true, extras: [{ name: 'Extra bhakri', price: 10 }] }
     }, 'cook');
     await api('PATCH', '/cook/me', {
