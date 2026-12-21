@@ -51,14 +51,18 @@
   const app = () => $('#app');
   const every = (ms, fn) => timers.push(setInterval(fn, ms));
   const masked = p => `+91 ${p.slice(0, 2)}••• ••${p.slice(-3)}`;
-  const CUISINES = ['Maharashtrian', 'Gujarati', 'Punjabi', 'Rajasthani', 'North Indian', 'Bengali', 'Odia', 'Tamil', 'Kerala', 'Kannadiga', 'Telugu', 'Other'];
+  const CUISINES = ['Maharashtrian', 'Tamil', 'Kannadiga', 'Other'];
 
-  function shell(html, tab) {
+  function shell(html, tab, silent) {
     const a = app(); a.className = 'app' + (tab ? '' : ' notabs'); document.body.classList.toggle('notabs', !tab);
+    const prevY = silent ? window.scrollY : 0;
+    const out = silent ? html.replace('class="screen"', 'class="screen noreload"').replace('class="screen ', 'class="screen noreload ') : html;
     const tabs = [['/orders', 'fork-knife', 'Orders'], ['/menu', 'storefront', 'Menu'], ['/earnings', 'wallet', 'Earnings'], ['/me', 'user-circle', 'Me']];
-    a.innerHTML = html + (tab ? `<nav class="tabbar">${tabs.map(([p, ic, l]) => `<button data-nav="${p}" class="${tab === p ? 'on' : ''}"><i class="${tab === p ? 'ph-fill' : 'ph'} ph-${ic}"></i>${t(l)}${p === '/orders' && S.waitingCount ? '<span class="dot"></span>' : ''}</button>`).join('')}</nav>` : '');
+    a.innerHTML = out + (tab ? `<nav class="tabbar">${tabs.map(([p, ic, l]) => `<button data-nav="${p}" class="${tab === p ? 'on' : ''}"><i class="${tab === p ? 'ph-fill' : 'ph'} ph-${ic}"></i>${t(l)}${p === '/orders' && S.waitingCount ? '<span class="dot"></span>' : ''}</button>`).join('')}</nav>` : '');
     $$('[data-nav]', a).forEach(b => b.onclick = () => H.nav(b.dataset.nav));
+    if (silent) window.scrollTo(0, prevY);
   }
+  const refreshBtn = () => `<button type="button" class="refresh-btn" data-a="refresh" title="Refresh" aria-label="Refresh">${I('arrows-clockwise')}</button>`;
   function render(fn, params) {
     timers.forEach(clearInterval); timers = []; refreshFn = null;
     Promise.resolve(fn(params || {})).catch(e => { console.error(e); shell(`<div class="screen"><div class="empty">${H.ill('pot')}<h2>We couldn't load this. Try again.</h2><button class="btn primary mt16" onclick="location.reload()">Try again</button></div></div>`); });
@@ -111,7 +115,7 @@
     const answer = async (value, display, extra) => {
       const q = c.qs[c.i];
       try { if (q.save) await q.save(value); }
-      catch (e) { H.haptic('warning'); c.log.push({ who: 'h', html: esc(e.message), fresh: true }); draw(); return false; }
+      catch (e) { if (e && e.silent) { c.log.push({ who: 'h', html: esc(e.message), fresh: true }); draw(); return true; } H.haptic('warning'); c.log.push({ who: 'h', html: esc(e.message), fresh: true }); draw(); return false; }
       c.log.push({ who: 'me', html: display, qi: c.i, fresh: true });
       if (q.after) [].concat(typeof q.after === 'function' ? q.after(value) : q.after).filter(Boolean).forEach(l => c.log.push({ who: 'h', html: l, fresh: true }));
       H.haptic('light');
@@ -176,47 +180,443 @@
     return { start: (i) => { draw(); ask(i || 0); } };
   }
 
-  /* ---------- K-02 Onboarding chat ---------- */
+  /* ---------- K-02 Onboarding form wizard ---------- */
   async function join() {
     const k = () => S.k || {};
-    const pd = () => ({ n: [1, 2, 2, 3, 4, 5, 6, 6, 7, 7, 8, 8, 9, 9, 9][S.chat.i] || 9 });
-    const qs = [
-      { say: () => t("Namaste! 🙏 I'm Homie. Let's set up your kitchen. It takes about 5 minutes."), input: 'chips', options: ["Let's start"], noEdit: true },
-      { say: () => t("What's your mobile number?"), input: 'numpad', len: 10, hint: '9876543210', check: v => v.length === 10 ? null : 'Enter a 10-digit mobile number.', show: v => v.replace(/(\d{5})(\d{5})/, '$1 $2'),
-        save: async v => { S.phone = v; const r = await H.api('POST', '/auth/otp', { phone: v, role: 'cook' }); S.devCode = r.devCode; } },
-      { say: () => t("I've sent a 6-digit code to {phone}. Type it here.", { phone: masked(S.phone) }), input: 'otp', noEdit: true,
-        save: async code => {
-          try { const r = await H.api('POST', '/auth/verify', { phone: S.phone, code, role: 'cook' }); H.setToken(r.token); S.user = r.user; }
-          catch (e) { if (e.data && e.data.devCode) S.devCode = e.data.devCode; throw new Error(e.status === 400 && /match/.test(e.message) ? t("That code didn't match. Please try again.") : e.message); }
-          await loadK(); afterLogin();
-          if (S.k.status !== 'draft') { setTimeout(() => routeByStatus(true), 300); throw Object.assign(new Error(t('Welcome back, {name}. Let\'s carry on.', { name: S.k.firstName || '' })), { silent: true }); }
-          if (S.k.chatStep > 3) { S.resumeAt = S.k.chatStep; }
-          await H.api('PATCH', '/cook/me', { lang: LANG });
-        }, next: () => S.resumeAt || 3, after: () => S.resumeAt ? t('Welcome back, {name}. Let\'s carry on.', { name: esc(S.k.firstName) }) : null },
-      { say: () => t("Thank you. What's your first name?"), input: 'text', max: 30, value: () => k().firstName, save: async v => { S.k = await H.api('PATCH', '/cook/me', { firstName: v, chatStep: 4 }); } },
-      { say: () => t('Nice to meet you, {name}. What should customers call you?', { name: esc(k().firstName) }), input: 'chips',
-        options: () => { const n = k().firstName; return [`${n} aunty`, `${n} didi`, `${n} bhaiya`, `${n} uncle`].map(x => ({ v: x, l: x })).concat([{ v: n, l: `Just ${n}` }]); },
-        save: async v => { S.k = await H.api('PATCH', '/cook/me', { title: v, chatStep: 5 }); } },
-      { say: () => t("What's your kitchen called?"), input: 'text', max: 40, ph: () => `For example: ${k().firstName || 'Lakshmi'}'s Kitchen`, value: () => k().kitchenName, save: async v => { S.k = await H.api('PATCH', '/cook/me', { kitchenName: v, chatStep: 6 }); } },
-      { say: () => t('Where is your kitchen? Customers will pick up their food here.'), input: 'custom', ui: addressUI, save: async v => { S.k = await H.api('PATCH', '/cook/me', { address: v, chatStep: 7 }); } },
-      { say: () => t('Is this right? {address}', { address: esc([k().address.flat, k().address.landmark, k().address.area, k().address.city].filter(Boolean).join(', ')) }), input: 'chips', options: [{ v: 'yes', l: "Yes, that's right" }, { v: 'change', l: 'Change' }],
-        next: v => v === 'change' ? 6 : 8, after: v => v === 'yes' ? t('Customers only see your area until they order. We share your exact address after you accept an order.') : null, save: async v => { if (v === 'yes') await H.api('PATCH', '/cook/me', { chatStep: 8 }); } },
-      { say: () => t('Which home food do you cook best?'), input: 'multi', max: 2, min: 1, options: CUISINES, value: () => k().cuisines, save: async v => { S.k = await H.api('PATCH', '/cook/me', { cuisines: v, chatStep: 9 }); } },
-      { say: () => t('Is your food veg, non-veg or both?'), input: 'chips', options: [{ v: 'veg', l: 'Only veg', html: `${H.vegMark(true)} ${t('Only veg')}` }, { v: 'both', l: 'Veg and non-veg', html: `${H.vegMark(true)}${H.vegMark(false)} ${t('Veg and non-veg')}` }], save: async v => { S.k = await H.api('PATCH', '/cook/me', { vegType: v, chatStep: 10 }); } },
-      { say: () => t('Please send a photo of your FSSAI licence or registration.'), input: 'photo', overlay: 'Keep the paper flat, in good light. We must be able to read the number.', pdf: true, checkImg: readable, save: async v => { S.k = await H.api('PATCH', '/cook/me', { fssaiPhoto: v, chatStep: 11 }); } },
-      { say: () => t('Can you type the 14-digit number too?'), input: 'numpad', len: 14, hint: '12345678901234', check: v => v.length === 14 ? null : 'The number should have 14 digits.', value: () => k().fssaiNumber, save: async v => { S.k = await H.api('PATCH', '/cook/me', { fssaiNumber: v, chatStep: 12 }); } },
-      { say: () => t('Last one. A photo of you, so customers know who is cooking for them.'), input: 'photo', front: true, ring: true, after: () => t('A photo of your kitchen helps too. You can add it later.'), save: async v => { S.k = await H.api('PATCH', '/cook/me', { facePhoto: v, chatStep: 13 }); } },
-      { say: () => [t("Here's what I have, {name}.", { name: esc(k().firstName) }), summaryCard()], input: 'custom', noEdit: true, ui: (el, ans) => {
-          el.innerHTML = `<button class="btn primary" data-a="send">${t('Send for checking')}</button>`;
-          $('[data-a=send]', el).onclick = e => H.busy(e.target, () => ans(true, esc(t('Send for checking'))));
-          $$('#log [data-ch]').forEach(b => b.onclick = () => { S.chat.ret = 13; S.chat.ask(+b.dataset.ch); });
-        }, save: async () => { S.k = await H.api('POST', '/cook/submit'); }, after: () => t("Thank you, {name}! 🙏 We're checking your papers. It usually takes a day. We'll message you on WhatsApp and SMS the moment it's done.", { name: esc(k().firstName) }) },
-      { say: () => [], auto: () => setTimeout(() => H.nav('/waiting', true), 1800) }
-    ];
-    const c = { title: 'Homie', qs, log: [], i: 0, progress: pd };
-    const ch = chatScreen(c);
-    if (S.user && S.k && S.k.status === 'draft') { c.log.push({ who: 'h', html: t('Welcome back, {name}. Let\'s carry on.', { name: esc(S.k.firstName || '') }) }); ch.start(Math.max(3, S.k.chatStep || 3)); }
-    else ch.start(0);
+    const draft = {
+      firstName: k().firstName || '',
+      title: k().title || '',
+      kitchenName: k().kitchenName || '',
+      address: Object.assign({ flat: '', landmark: '', area: '', city: '', lat: null, lng: null }, k().address || {}),
+      cuisines: Array.isArray(k().cuisines) ? k().cuisines.slice() : [],
+      vegType: k().vegType || 'veg',
+      fssaiPhoto: k().fssaiPhoto || null,
+      fssaiNumber: k().fssaiNumber || '',
+      facePhoto: k().facePhoto || null
+    };
+    const loggedInDraft = !!(S.user && S.k && S.k.status === 'draft');
+    let step = loggedInDraft ? 1 : 0; // 0: Phone+OTP, 1: Kitchen+Address, 2: Food+FSSAI+Photo, 3: Review
+    let otpSent = false;
+    let resendIv = null;
+    const stopResend = () => { if (resendIv) { clearInterval(resendIv); resendIv = null; } };
+    const STEPS = ['Verify', 'Kitchen', 'FSSAI', 'Review'];
+
+    const headerHtml = () => `<div class="onb-head">
+      <div class="row between" style="align-items:center">
+        <div class="row gap8" style="align-items:center">
+          ${step > (loggedInDraft ? 1 : 0) ? `<button type="button" class="onb-back" data-a="back" aria-label="Back">${I('arrow-left')}</button>` : `<img src="img/logo-sm.png" alt="homie" style="height:24px;width:auto">`}
+          <span class="onb-step-lbl">Step ${step + 1} of 4</span>
+        </div>
+        <button type="button" class="onb-lang" data-a="lang">${I('translate')} ${LANG === 'hi' ? 'EN' : 'हिन्दी'}</button>
+      </div>
+      <div class="onb-track">
+        <div class="onb-fill" style="width:${(step + 1) / 4 * 100}%"></div>
+      </div>
+      <div class="onb-pills">
+        ${STEPS.map((l, i) => `<span class="${i < step ? 'done' : i === step ? 'cur' : ''}">${i < step ? I('check-circle', 'fill') : ''}${l}</span>`).join('')}
+      </div>
+    </div>`;
+
+    const draw = () => {
+      stopResend();
+      if (step === 0) return drawVerify();
+      if (step === 1) return drawKitchen();
+      if (step === 2) return drawFssai();
+      return drawReview();
+    };
+
+    const wireCommon = a => {
+      const bk = $('[data-a=back]', a);
+      if (bk) bk.onclick = () => { step = Math.max(loggedInDraft ? 1 : 0, step - 1); draw(); };
+      const lg = $('[data-a=lang]', a);
+      if (lg) lg.onclick = () => { LANG = LANG === 'hi' ? 'en' : 'hi'; H.store.set('homie.k.lang', LANG); draw(); };
+    };
+
+    const syncFromK = () => {
+      const kk = k();
+      draft.firstName = kk.firstName || draft.firstName;
+      draft.title = kk.title || draft.title;
+      draft.kitchenName = kk.kitchenName || draft.kitchenName;
+      draft.address = Object.assign({ flat: '', landmark: '', area: '', city: '', lat: null, lng: null }, kk.address || draft.address);
+      if (Array.isArray(kk.cuisines) && kk.cuisines.length) draft.cuisines = kk.cuisines.slice();
+      if (kk.vegType) draft.vegType = kk.vegType;
+      draft.fssaiPhoto = kk.fssaiPhoto || draft.fssaiPhoto;
+      draft.fssaiNumber = kk.fssaiNumber || draft.fssaiNumber;
+      draft.facePhoto = kk.facePhoto || draft.facePhoto;
+    };
+
+    /* Step 0: Phone & OTP */
+    const drawVerify = () => {
+      shell(`<div class="screen onb-screen">${headerHtml()}
+        <div class="onb-hero">
+          <div class="onb-ic">${I('storefront', 'fill')}</div>
+          <h1>Start your home kitchen</h1>
+          <p class="body">Share home-cooked meals with neighbours. Simple setup, takes about 3 minutes.</p>
+        </div>
+        <div class="onb-card">
+          <div class="field" style="margin-top:0">
+            <label for="onbPhone">${t("What's your mobile number?")}</label>
+            <div class="prefix"><span>+91</span><input id="onbPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="9876543210" value="${esc(S.phone || '')}" ${otpSent ? 'readonly' : ''}></div>
+            <p class="help">We'll send a 6-digit code to verify your number.</p>
+          </div>
+          ${!otpSent
+            ? `<button type="button" class="btn primary mt16" data-a="sendOtp">Send OTP ${I('arrow-right')}</button>`
+            : `<div class="mt16">
+                <div class="row between"><span class="label">Enter 6-digit OTP</span><button type="button" class="btn text" style="height:auto;padding:0" data-a="chgPhone">Change</button></div>
+                <div class="otp mt8" id="otpb"></div>
+                ${H.devHint(S.devCode)}
+                <p class="center mt8" id="rs"></p>
+              </div>`}
+        </div>
+        <div class="onb-trust">
+          <span>${I('seal-check', 'fill')} Free to join</span>
+          <span>${I('shield-check', 'fill')} Address kept private</span>
+          <span>${I('wallet', 'fill')} Weekly payouts</span>
+        </div>
+      </div>`);
+      const a = app();
+      wireCommon(a);
+      const ph = $('#onbPhone', a);
+      ph.oninput = () => { const c = ph.value.replace(/\D/g, '').slice(-10); if (ph.value !== c) ph.value = c; };
+      if (!otpSent) {
+        const sendBtn = $('[data-a=sendOtp]', a);
+        const go = () => H.busy(sendBtn, async () => {
+          const v = ph.value.replace(/\D/g, '');
+          if (v.length !== 10) { ph.focus(); return H.toast('Enter a 10-digit mobile number.'); }
+          S.phone = v;
+          try {
+            const r = await H.api('POST', '/auth/otp', { phone: v, role: 'cook' });
+            S.devCode = r.devCode;
+            otpSent = true;
+            draw();
+          } catch (e) { H.err(e); }
+        });
+        sendBtn.onclick = go;
+        ph.onkeydown = e => { if (e.key === 'Enter') go(); };
+      } else {
+        $('[data-a=chgPhone]', a).onclick = () => { otpSent = false; draw(); };
+        const box = H.otpBoxes($('#otpb', a), async code => {
+          try {
+            const r = await H.api('POST', '/auth/verify', { phone: S.phone, code, role: 'cook' });
+            H.setToken(r.token); S.user = r.user;
+            await loadK(); afterLogin();
+            if (S.k.status !== 'draft') { H.toast(t('Welcome back, {name}.', { name: S.k.firstName || '' })); return routeByStatus(true); }
+            await H.api('PATCH', '/cook/me', { lang: LANG });
+            syncFromK();
+            step = 1; draw();
+          } catch (e) {
+            if (e.data && e.data.devCode) S.devCode = e.data.devCode;
+            H.haptic('warning');
+            H.toast(e.status === 400 && /match/.test(e.message) ? t("That code didn't match. Please try again.") : e.message);
+            box.clear();
+          }
+        });
+        let s = 30; const rs = $('#rs', a);
+        const tk = () => {
+          if (!rs.isConnected) return stopResend();
+          rs.innerHTML = s > 0
+            ? `<span class="caption">${t('Send the code again')} · 0:${String(s).padStart(2, '0')}</span>`
+            : `<button type="button" class="btn text" data-a="re">${t('Send the code again')}</button>`;
+          if (s <= 0) {
+            stopResend();
+            $('[data-a=re]', a).onclick = async () => {
+              const r = await H.api('POST', '/auth/otp', { phone: S.phone, role: 'cook', resend: true });
+              S.devCode = r.devCode; draw();
+            };
+          }
+          s--;
+        };
+        resendIv = setInterval(tk, 1000); tk();
+      }
+    };
+
+    /* Step 1: Kitchen details & Pickup address */
+    const drawKitchen = () => {
+      const nameVal = draft.firstName.trim() || 'Name';
+      const titleOpts = [`${nameVal} aunty`, `${nameVal} didi`, `${nameVal} bhaiya`, `${nameVal} uncle`, nameVal];
+      const adr = draft.address;
+      const quickAreas = [['Kothrud', 'Pune', 18.5074, 73.8077], ['Velachery', 'Chennai', 12.9815, 80.218], ['Indiranagar', 'Bengaluru', 12.9719, 77.6412]];
+      shell(`<div class="screen onb-screen">${headerHtml()}
+        <h2 class="onb-title">Tell us about your kitchen</h2>
+        <p class="onb-sub">Customers only see your area until you accept an order.</p>
+
+        <div class="onb-card">
+          <div class="field" style="margin-top:0">
+            <label for="fName">Your first name</label>
+            <input class="input" id="fName" maxlength="30" placeholder="e.g. Sunita" value="${esc(draft.firstName)}">
+          </div>
+          <div class="field">
+            <label>What should customers call you?</label>
+            <div class="chips wrap" id="titleChips">
+              ${titleOpts.map(x => `<button type="button" class="chip ${draft.title === x ? 'on' : ''}" data-t="${esc(x)}">${esc(x === nameVal ? 'Just ' + x : x)}</button>`).join('')}
+            </div>
+          </div>
+          <div class="field">
+            <label for="kName">Kitchen name</label>
+            <input class="input" id="kName" maxlength="40" placeholder="e.g. Sunita's Kitchen" value="${esc(draft.kitchenName)}">
+          </div>
+        </div>
+
+        <div class="onb-card mt12">
+          <div class="row between" style="align-items:center">
+            <label class="label" style="margin:0">${I('map-pin', 'fill')} Pickup address</label>
+            <button type="button" class="onb-gps" data-a="gps">${I('crosshair')} Use GPS</button>
+          </div>
+          <div class="chips wrap mt8">
+            ${quickAreas.map((x, i) => `<button type="button" class="chip ${adr.area === x[0] ? 'on' : ''}" data-qa="${i}">${x[0]}, ${x[1]}</button>`).join('')}
+          </div>
+          <div class="field" style="margin-top:10px">
+            <input class="input" id="area" placeholder="Search area or locality" value="${esc(adr.area)}" autocomplete="off">
+            <div id="sg"></div>
+          </div>
+          <div class="onb-row2">
+            <div class="field" style="margin-top:8px">
+              <label for="flat">Flat / house no.</label>
+              <input class="input" id="flat" placeholder="e.g. B-204" value="${esc(adr.flat)}">
+            </div>
+            <div class="field" style="margin-top:8px">
+              <label for="lm">Landmark (optional)</label>
+              <input class="input" id="lm" placeholder="Near park" value="${esc(adr.landmark)}">
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="btn primary mt16" data-a="next">Continue ${I('arrow-right')}</button>
+      </div>`);
+      const a = app();
+      wireCommon(a);
+      const fName = $('#fName', a), kName = $('#kName', a), areaEl = $('#area', a), flatEl = $('#flat', a), lmEl = $('#lm', a);
+      const renderTitleChips = () => {
+        const nm = fName.value.trim() || 'Name';
+        const opts = [`${nm} aunty`, `${nm} didi`, `${nm} bhaiya`, `${nm} uncle`, nm];
+        const tc = $('#titleChips', a);
+        tc.innerHTML = opts.map(x => `<button type="button" class="chip ${draft.title === x ? 'on' : ''}" data-t="${esc(x)}">${esc(x === nm ? 'Just ' + x : x)}</button>`).join('');
+        $$('[data-t]', tc).forEach(b => b.onclick = () => {
+          draft.title = b.dataset.t;
+          $$('[data-t]', tc).forEach(x => x.classList.toggle('on', x === b));
+        });
+      };
+      renderTitleChips();
+      fName.oninput = () => { draft.firstName = fName.value; renderTitleChips(); };
+      kName.oninput = () => { draft.kitchenName = kName.value; };
+      flatEl.oninput = () => { adr.flat = flatEl.value; flatEl.classList.remove('bad'); };
+      lmEl.oninput = () => { adr.landmark = lmEl.value; };
+
+      $$('[data-qa]', a).forEach(b => b.onclick = () => {
+        const [area, city, lat, lng] = quickAreas[+b.dataset.qa];
+        adr.area = area; adr.city = city; adr.lat = lat; adr.lng = lng;
+        areaEl.value = area;
+        $$('[data-qa]', a).forEach(x => x.classList.toggle('on', x === b));
+      });
+      $('[data-a=gps]', a).onclick = e => {
+        if (!navigator.geolocation) return H.toast('Your location is off. Pick or search your area.');
+        const btn = e.currentTarget; btn.classList.add('loading');
+        navigator.geolocation.getCurrentPosition(async pos => {
+          btn.classList.remove('loading');
+          adr.lat = pos.coords.latitude; adr.lng = pos.coords.longitude;
+          try {
+            const r = await H.api('POST', '/locate', { lat: adr.lat, lng: adr.lng });
+            adr.city = r.city || adr.city; adr.area = r.area || adr.area;
+            areaEl.value = adr.area;
+            H.toast(`Located: ${adr.area}`);
+          } catch (_) {}
+        }, () => { btn.classList.remove('loading'); H.toast('Could not get GPS. Pick or search your area.'); }, { timeout: 10000 });
+      };
+      let tm = null;
+      areaEl.oninput = e => {
+        clearTimeout(tm); const v = e.target.value.trim(); adr.area = v;
+        tm = setTimeout(async () => {
+          if (v.length < 2) return $('#sg', a).innerHTML = '';
+          const list = await H.api('GET', '/localities?q=' + encodeURIComponent(v)).catch(() => []);
+          $('#sg', a).innerHTML = list.map((l, i) => `<button type="button" class="listrow" data-i="${i}">${I('map-pin')}<span class="label grow">${esc(l.area)}, ${esc(l.city)}</span></button>`).join('');
+          $$('#sg [data-i]', a).forEach(b => b.onclick = () => {
+            const l = list[+b.dataset.i];
+            adr.area = l.area; adr.city = l.city; adr.lat = l.lat; adr.lng = l.lng;
+            areaEl.value = l.area; $('#sg', a).innerHTML = '';
+          });
+        }, 180);
+      };
+
+      const nextBtn = $('[data-a=next]', a);
+      nextBtn.onclick = () => H.busy(nextBtn, async () => {
+        draft.firstName = fName.value.trim();
+        draft.kitchenName = kName.value.trim();
+        adr.flat = flatEl.value.trim();
+        adr.landmark = lmEl.value.trim();
+        adr.area = areaEl.value.trim() || adr.area;
+        if (!draft.firstName) { fName.focus(); return H.toast('Enter your first name.'); }
+        if (!draft.title) draft.title = `${draft.firstName} didi`;
+        if (!draft.kitchenName) { kName.focus(); return H.toast('Enter your kitchen name.'); }
+        if (!adr.flat) { flatEl.classList.add('bad'); flatEl.focus(); return H.toast('Enter your flat or house number.'); }
+        if ((!adr.lat || !adr.city) && adr.area) {
+          const list = await H.api('GET', '/localities?q=' + encodeURIComponent(adr.area)).catch(() => []);
+          const exact = list.find(l => l.area.toLowerCase() === adr.area.toLowerCase()) || list[0];
+          if (exact) { adr.area = exact.area; adr.city = exact.city; adr.lat = exact.lat; adr.lng = exact.lng; }
+        }
+        if (!adr.lat || !adr.city) { areaEl.focus(); return H.toast('Pick your area from the options or search list.'); }
+        try {
+          S.k = await H.api('PATCH', '/cook/me', { firstName: draft.firstName, title: draft.title, kitchenName: draft.kitchenName, address: adr, chatStep: 8 });
+          step = 2; draw();
+        } catch (e) { H.err(e); }
+      });
+    };
+
+    /* Step 2: Food style, FSSAI & Photo */
+    const drawFssai = () => {
+      shell(`<div class="screen onb-screen">${headerHtml()}
+        <h2 class="onb-title">Food & verification</h2>
+        <p class="onb-sub">Help customers trust your kitchen with your FSSAI licence.</p>
+
+        <div class="onb-card">
+          <div class="field" style="margin-top:0">
+            <label>Which home food do you cook best? <span class="caption">(up to 2)</span></label>
+            <div class="chips wrap" id="cuisChips">
+              ${CUISINES.map(c => `<button type="button" class="chip ${draft.cuisines.includes(c) ? 'on' : ''}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}
+            </div>
+          </div>
+          <div class="field">
+            <label>Meal type</label>
+            <div class="onb-row2">
+              <button type="button" class="onb-choice ${draft.vegType === 'veg' ? 'on' : ''}" data-v="veg">${H.vegMark(true)}<span>Only veg</span></button>
+              <button type="button" class="onb-choice ${draft.vegType === 'both' ? 'on' : ''}" data-v="both">${H.vegMark(true)}${H.vegMark(false)}<span>Veg & non-veg</span></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="onb-card mt12">
+          <label class="label">${I('seal-check', 'fill')} FSSAI registration / licence</label>
+          <div class="onb-upload mt8" data-a="fssaiCam">
+            ${draft.fssaiPhoto
+              ? (draft.fssaiPhoto.startsWith('data:application/pdf')
+                ? `<div class="onb-up-ic">${I('file-pdf', 'fill')}</div><div class="grow"><div class="label">PDF attached</div><div class="caption">Tap to replace</div></div>`
+                : `<img class="onb-up-img" src="${esc(draft.fssaiPhoto)}" alt="FSSAI"><div class="grow"><div class="label">FSSAI photo added</div><div class="caption">Tap to retake</div></div>`)
+              : `<div class="onb-up-ic">${I('camera', 'fill')}</div><div class="grow"><div class="label">Upload FSSAI photo or PDF</div><div class="caption">Keep paper flat in good light</div></div>`}
+            <span class="onb-up-btn">${draft.fssaiPhoto ? 'Change' : 'Add'}</span>
+          </div>
+          <div class="field" style="margin-top:12px">
+            <div class="row between"><label for="fssaiNum" style="margin:0">14-digit FSSAI number</label><span class="caption" id="fCount">${(draft.fssaiNumber || '').length}/14</span></div>
+            <input class="input" id="fssaiNum" type="tel" inputmode="numeric" maxlength="14" placeholder="12345678901234" value="${esc(draft.fssaiNumber || '')}">
+          </div>
+        </div>
+
+        <div class="onb-card mt12">
+          <div class="onb-upload" style="border:0;padding:0;background:transparent" data-a="faceCam">
+            ${draft.facePhoto
+              ? `<img class="onb-face-img" src="${esc(draft.facePhoto)}" alt="You">`
+              : `<div class="onb-face-empty">${I('user', 'fill')}</div>`}
+            <div class="grow">
+              <div class="label">Your photo</div>
+              <div class="caption">So neighbours know who is cooking</div>
+            </div>
+            <span class="onb-up-btn">${draft.facePhoto ? 'Change' : 'Add photo'}</span>
+          </div>
+        </div>
+
+        <button type="button" class="btn primary mt16" data-a="next">Review & submit ${I('arrow-right')}</button>
+      </div>`);
+      const a = app();
+      wireCommon(a);
+      $$('[data-c]', a).forEach(b => b.onclick = () => {
+        const c = b.dataset.c;
+        if (draft.cuisines.includes(c)) draft.cuisines = draft.cuisines.filter(x => x !== c);
+        else { if (draft.cuisines.length >= 2) return H.toast('Pick up to 2 cuisines.'); draft.cuisines.push(c); }
+        b.classList.toggle('on', draft.cuisines.includes(c));
+      });
+      $$('[data-v]', a).forEach(b => b.onclick = () => {
+        draft.vegType = b.dataset.v;
+        $$('[data-v]', a).forEach(x => x.classList.toggle('on', x === b));
+      });
+      const fn = $('#fssaiNum', a), fc = $('#fCount', a);
+      fn.oninput = () => {
+        const d = fn.value.replace(/\D/g, '').slice(0, 14);
+        if (fn.value !== d) fn.value = d;
+        draft.fssaiNumber = d;
+        fc.textContent = `${d.length}/14`;
+      };
+      $('[data-a=fssaiCam]', a).onclick = async () => {
+        const img = await H.camera({ title: 'FSSAI licence', overlay: 'Keep the paper flat, in good light.', pdf: true });
+        if (!img) return;
+        const bad = await readable(img);
+        if (bad) return H.toast(bad);
+        draft.fssaiPhoto = img; draw();
+      };
+      $('[data-a=faceCam]', a).onclick = async () => {
+        const img = await H.camera({ title: 'Your photo', front: true, ring: true });
+        if (!img) return;
+        draft.facePhoto = img; draw();
+      };
+      const nextBtn = $('[data-a=next]', a);
+      nextBtn.onclick = () => H.busy(nextBtn, async () => {
+        if (!draft.cuisines.length) return H.toast('Pick at least one home food style.');
+        if (!draft.fssaiPhoto) return H.toast('Please add a photo or PDF of your FSSAI licence.');
+        if (draft.fssaiNumber.length !== 14) { fn.focus(); return H.toast('The FSSAI number should have 14 digits.'); }
+        if (!draft.facePhoto) return H.toast('Please add a photo of you.');
+        try {
+          S.k = await H.api('PATCH', '/cook/me', {
+            cuisines: draft.cuisines, vegType: draft.vegType,
+            fssaiPhoto: draft.fssaiPhoto, fssaiNumber: draft.fssaiNumber,
+            facePhoto: draft.facePhoto, chatStep: 13
+          });
+          step = 3; draw();
+        } catch (e) { H.err(e); }
+      });
+    };
+
+    /* Step 3: Review & Submit */
+    const drawReview = () => {
+      const adr = draft.address;
+      const addrStr = [adr.flat, adr.landmark, adr.area, adr.city].filter(Boolean).join(', ');
+      shell(`<div class="screen onb-screen">${headerHtml()}
+        <h2 class="onb-title">Review your kitchen</h2>
+        <p class="onb-sub">Everything look right? You can edit any detail before sending.</p>
+
+        <div class="onb-card">
+          <div class="row between" style="align-items:flex-start">
+            <div class="row gap12" style="align-items:center">
+              <img class="onb-face-img" src="${esc(draft.facePhoto || 'img/cook-lakshmi.jpg')}" alt="">
+              <div>
+                <div class="h3" style="margin:0">${esc(draft.kitchenName)}</div>
+                <div class="caption">${esc(draft.title)} · ${esc(draft.vegType === 'veg' ? 'Only veg' : 'Veg & non-veg')}</div>
+              </div>
+            </div>
+            <button type="button" class="onb-edit" data-go="1">Edit</button>
+          </div>
+          <div class="onb-sep"></div>
+          <div class="onb-sum-row"><span class="caption">Address</span><span class="label">${esc(addrStr)}</span></div>
+          <div class="onb-sum-row"><span class="caption">Home food</span><span class="label">${esc(draft.cuisines.join(', '))}</span></div>
+          <div class="onb-sep"></div>
+          <div class="row between" style="align-items:center">
+            <div class="row gap8" style="align-items:center">
+              ${draft.fssaiPhoto && !draft.fssaiPhoto.startsWith('data:application/pdf') ? `<img src="${esc(draft.fssaiPhoto)}" alt="FSSAI" style="width:44px;height:36px;border-radius:8px;object-fit:cover">` : `<span class="ic-tile green" style="width:36px;height:36px">${I('file-pdf', 'fill')}</span>`}
+              <div>
+                <div class="label">FSSAI ${esc(draft.fssaiNumber)}</div>
+                <div class="caption">Checked within 24 hours</div>
+              </div>
+            </div>
+            <button type="button" class="onb-edit" data-go="2">Edit</button>
+          </div>
+        </div>
+
+        <button type="button" class="btn primary mt16" data-a="submit">Send for checking ${I('paper-plane-tilt', 'fill')}</button>
+        <p class="caption center mt8">We'll message you on WhatsApp & SMS the moment your kitchen is approved.</p>
+      </div>`);
+      const a = app();
+      wireCommon(a);
+      $$('[data-go]', a).forEach(b => b.onclick = () => { step = +b.dataset.go; draw(); });
+      const subBtn = $('[data-a=submit]', a);
+      subBtn.onclick = () => H.busy(subBtn, async () => {
+        try {
+          S.k = await H.api('POST', '/cook/submit');
+          H.haptic('success'); H.play('homie_ok');
+          shell(`<div class="screen" style="min-height:80dvh;display:grid;place-items:center;text-align:center">
+            <div>${H.houseSVG('confirmed')}<h1 class="mt16">Sent for checking!</h1><p class="body mt8">Thank you, ${esc(draft.firstName)}. We'll message you the moment it's approved.</p></div>
+          </div>`);
+          setTimeout(() => H.nav('/waiting', true), 1100);
+        } catch (e) { H.err(e); }
+      });
+    };
+
+    draw();
   }
   function summaryCard() {
     const k = S.k, a = k.address;
@@ -248,7 +648,7 @@
     const setPin = (lat, lng, label) => {
       a.lat = lat; a.lng = lng;
       if (window.L) {
-        if (!map) { $('#mapmsg', el) && $('#mapmsg', el).remove(); map = L.map($('#map', el), { zoomControl: false, attributionControl: false }).setView([lat, lng], 16); L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map); mk = L.marker([lat, lng], { draggable: true }).addTo(map); mk.on('dragend', () => { const p = mk.getLatLng(); a.lat = p.lat; a.lng = p.lng; locate(); }); }
+        if (!map) { $('#mapmsg', el) && $('#mapmsg', el).remove(); map = L.map($('#map', el), { zoomControl: false, attributionControl: false }).setView([lat, lng], 16); L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map); mk = L.marker([lat, lng], { draggable: true }).addTo(map); mk.on('dragend', () => { const p = mk.getLatLng(); a.lat = p.lat; a.lng = p.lng; locate(); }); setTimeout(() => map.invalidateSize(), 350); }
         else { map.setView([lat, lng], 16); mk.setLatLng([lat, lng]); }
       } else $('#mapmsg', el).textContent = (label || '') + ` (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
     };
@@ -266,24 +666,31 @@
       $('#sg', el).innerHTML = list.map((l, i) => `<button class="listrow" data-i="${i}">${I('map-pin')}<span class="label grow">${esc(l.area)}, ${esc(l.city)}</span></button>`).join('');
       $$('#sg [data-i]', el).forEach(b => b.onclick = () => { const l = list[+b.dataset.i]; a.area = l.area; a.city = l.city; $('#area', el).value = l.area; $('#sg', el).innerHTML = ''; setPin(l.lat + (Math.random() - .5) * .004, l.lng + (Math.random() - .5) * .004, l.area); });
     }, 200); };
-    $('[data-a=ok]', el).onclick = () => {
+    $('[data-a=ok]', el).onclick = async () => {
       a.flat = $('#flat', el).value.trim(); a.landmark = $('#lm', el).value.trim(); a.area = $('#area', el).value.trim() || a.area;
       if (!a.flat) return $('#flat', el).classList.add('bad');
+      if ((!a.lat || !a.city) && a.area) {
+        const list = await H.api('GET', '/localities?q=' + encodeURIComponent(a.area)).catch(() => []);
+        const exact = list.find(l => l.area.toLowerCase() === a.area.toLowerCase()) || list[0];
+        if (exact) { a.area = exact.area; a.city = exact.city; a.lat = exact.lat; a.lng = exact.lng; }
+      }
       if (!a.lat || !a.city) return H.toast('Use your location, or pick your area from the list.');
       ans(a, esc([a.flat, a.landmark, a.area].filter(Boolean).join(', ')));
     };
   }
 
   /* ---------- K-03 Waiting ---------- */
-  async function waiting() {
+  async function waiting(p, silent) {
     await loadK(); if (S.k.status !== 'in_review') return routeByStatus(true);
-    shell(`<div class="screen" style="padding-top:32px">${H.houseSVG('waiting')}<h1 class="center">${t("We're checking your papers")}</h1><p class="bodyL center mt8">${t("It usually takes a day. We'll message you the moment it's done.")}</p>
-      <div class="steps" style="margin-top:32px"><div class="bar" style="width:calc(50% - 12px)"></div><div class="st on"><i></i>${t('Sent')}</div><div class="st on"><i></i>${t('Being checked')}</div><div class="st"><i></i>${t('Decision')}</div></div>
+    shell(`<div class="screen" style="padding-top:16px"><div class="row between mb8" style="justify-content:flex-end">${refreshBtn()}</div>${H.houseSVG('waiting')}<h1 class="center">${t("We're checking your papers")}</h1><p class="bodyL center mt8">${t("It usually takes a day. We'll message you the moment it's done.")}</p>
+      <div class="steps steps3" style="margin-top:32px"><div class="bar" style="width:33.33%"></div><div class="st on"><i>${I('paper-plane-tilt', 'fill')}</i>${t('Sent')}</div><div class="st on cur"><i>${I('shield-check', 'fill')}</i>${t('Being checked')}</div><div class="st"><i>${I('storefront')}</i>${t('Decision')}</div></div>
       <a class="btn secondary mt32" href="https://wa.me/919000000001?text=${encodeURIComponent('Hi Homie, I sent my kitchen for checking.')}" target="_blank" rel="noopener">${I('whatsapp-logo')} ${t('Message us on WhatsApp')}</a>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px" class="mt16"><button class="btn text" style="width:100%" data-a="lang">${I('translate')} ${t('Language')}</button><button class="btn text" style="width:100%" data-a="out">${t('Log out')}</button></div></div>`);
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px" class="mt16"><button class="btn text" style="width:100%" data-a="lang">${I('translate')} ${t('Language')}</button><button class="btn text" style="width:100%" data-a="out">${t('Log out')}</button></div></div>`, null, !!silent);
+    const rf = $('[data-a=refresh]');
+    if (rf) rf.onclick = async () => { rf.classList.add('spin'); try { await loadK(); if (S.k.status !== 'in_review') return routeByStatus(true); await waiting(p, true); } finally { const r2 = $('[data-a=refresh]'); if (r2) setTimeout(() => r2.classList.remove('spin'), 450); } };
     $('[data-a=lang]').onclick = () => H.nav('/lang'); $('[data-a=out]').onclick = logout;
     refreshFn = async () => { await loadK(); if (S.k.status !== 'in_review') routeByStatus(true); };
-    every(20000, refreshFn);
+    if (!silent) every(20000, refreshFn);
   }
 
   /* ---------- K-04 Decision ---------- */
@@ -301,7 +708,7 @@
       <div class="card mt16" style="background:var(--tint-pink);box-shadow:none"><div class="label err">Reason: ${esc(S.k.rejectText)}</div></div>
       <p class="bodyL center mt16">${t('Please fix it and send it again. It takes two minutes.')}</p>
       <div class="col mt24"><button class="btn primary" data-a="fix">${t('Fix and send again')}</button><a class="btn secondary" href="https://wa.me/919000000001" target="_blank" rel="noopener">${I('whatsapp-logo')} ${t('Message us on WhatsApp')}</a></div></div>`);
-    $('[data-a=fix]').onclick = async () => { S.k = await H.api('PATCH', '/cook/me', { chatStep: jump }); S.k.status = 'draft'; S.k.chatStep = jump; H.nav('/join'); };
+    $('[data-a=fix]').onclick = async () => { S.k = await H.api('PATCH', '/cook/me', { chatStep: jump, reopen: true }); H.nav('/join'); };
   }
 
   /* ---------- K-05 Set-up chat ---------- */
@@ -385,7 +792,7 @@
       refreshFn && refreshFn();
     };
   }
-  async function orders() {
+  async function orders(p, silent) {
     await loadK(); if (!['live', 'paused', 'suspended'].includes(S.k.status)) return routeByStatus(true);
     const today = H.C.dateKey(H.now()), date = S.day === 'today' ? today : H.C.addDays(today, 1);
     const d = await H.api('GET', '/cook/orders?date=' + date);
@@ -396,29 +803,46 @@
     const done = d.orders.filter(o => ['collected', 'missed', 'declined', 'expired', 'cancelled'].includes(o.status));
     const groups = {}; toCook.forEach(o => { const key = o.meal + '|' + o.slot.start; (groups[key] = groups[key] || { meal: o.meal, label: o.slotLabel, n: 0, cooking: false }).n += o.items.reduce((a, i) => a + i.qty, 0); if (o.status === 'cooking') groups[key].cooking = true; });
     const doneLabel = { collected: ['Collected', 'green'], missed: ['No-show', 'pink'], declined: ["Can't do it", 'grey'], expired: ['Expired', 'pink'], cancelled: ['Cancelled', 'grey'] };
-    shell(`<div class="screen"><div class="topbar" style="padding-left:16px"><h2 class="grow ellipsis">${t('Hello, {name}', { name: esc(S.k.title || S.k.firstName) })}</h2>${kToggle()}<button class="iconbtn" data-a="bell" aria-label="Notifications">${I('bell')}${S.notes.some(n => !n.read) ? '<span class="dot"></span>' : ''}</button></div>
+    const cookRev = d.orders.filter(o => !['declined', 'expired', 'cancelled', 'missed'].includes(o.status)).reduce((s, o) => s + (o.total || 0), 0);
+    shell(`<div class="screen"><div class="topbar" style="padding-left:16px"><h2 class="grow ellipsis">${t('Hello, {name}', { name: esc(S.k.title || S.k.firstName) })}</h2>${kToggle()}${refreshBtn()}<button class="iconbtn" data-a="bell" aria-label="Notifications">${I('bell')}${S.notes.some(n => !n.read) ? '<span class="dot"></span>' : ''}</button></div>
       ${S.k.status === 'suspended' ? `<div class="band pink mb12">${I('warning-circle')} Your kitchen is suspended. Message us on WhatsApp.</div>` : S.k.status === 'paused' ? `<div class="band mb12">${I('pause-circle')} Homie has paused your kitchen. Message us on WhatsApp.</div>` : S.k.pausedUntil ? `<div class="band mb12">${I('pause-circle')} Your kitchen is paused${S.k.pausedUntil !== 'indefinite' ? ' until ' + esc(H.dayLabel(S.k.pausedUntil)) : ''}.</div>` : ''}
-      <div class="chips"><button class="chip big ${S.day === 'today' ? 'on' : ''}" data-day="today">${t('Today')}</button><button class="chip big ${S.day === 'tomorrow' ? 'on' : ''}" data-day="tomorrow">${t('Tomorrow')}</button></div>
-      <div class="band mt12">${t(d.plates === 1 ? '{n} plate booked · {m} need your reply' : '{n} plates booked · {m} need your reply', { n: d.plates, m: d.needReply.length })}</div>
-      ${d.needReply.length ? `<div class="section"><h2 class="row">${t('Needs your reply')} <span style="width:10px;height:10px;border-radius:10px;background:var(--heart);display:inline-block"></span></h2><div class="col gap12 mt12">${d.needReply.map(swipeCard).join('')}</div></div>` : ''}
-      ${Object.keys(groups).length ? `<div class="section"><h2>${t('To cook')}</h2><div class="card mt12" style="padding:0 16px">${Object.entries(groups).sort().map(([key, g]) => `<button class="listrow" data-prep="${g.meal}"><div class="grow"><div class="label" style="font-size:16px">${esc(g.label)} · ${g.n} ${g.n === 1 ? 'plate' : 'plates'}</div><div class="caption">${g.cooking ? 'Kitchen closed. Time to cook.' : `Orders close at ${H.fmtTime(d.cutoffs[g.meal])}`}</div></div>${I('caret-right')}</button>`).join('')}</div></div>` : ''}
-      ${ready.length ? `<div class="section"><h2>${t('Ready for pickup')}</h2><div class="col gap12 mt12">${ready.map(o => `<div class="card tap" data-hand="${o.id}"><div class="row between"><h3>${esc(o.customerName)}</h3>${o.arrivedAt ? `<span class="pill sun">${I('hand-waving')} ${t('Here now')}</span>` : `<span class="body">${esc(o.slotLabel)}</span>`}</div><div class="body mt4">${esc(o.items.map(i => i.qty + ' × ' + i.name).join(', '))}</div></div>`).join('')}</div></div>` : ''}
-      ${done.length ? `<div class="section"><h2>${t('Done')}</h2><div class="card mt12" style="padding:0 16px">${done.map(o => `<div class="listrow" style="cursor:default"><div class="grow"><div class="label">${esc(o.customerName)}</div><div class="caption">${esc(o.items.map(i => i.qty + ' × ' + i.name).join(', '))}</div></div><span class="pill ${doneLabel[o.status][1]}">${doneLabel[o.status][0]}</span></div>`).join('')}</div></div>` : ''}
-      ${!d.orders.length && !d.needReply.length ? `<div class="empty">${H.ill('thali')}<h2>${t('No orders yet.')}</h2><p class="body">${t('Share your menu to get the first one.')}</p><button class="btn primary mt16" data-a="share" style="width:auto">${I('whatsapp-logo')} ${t('Share my menu')}</button></div>` : ''}
-      </div>`, '/orders');
+      <div class="chips"><button class="chip big ${S.day === 'today' ? 'on' : ''}" data-day="today">${I('sun')} ${t('Today')}</button><button class="chip big ${S.day === 'tomorrow' ? 'on' : ''}" data-day="tomorrow">${I('calendar-blank')} ${t('Tomorrow')}</button></div>
+      <div class="kpi-row mt12">
+        <div class="kpi-card"><span class="ic-tile green center">${I('fork-knife', 'fill')}</span><div class="kval">${d.plates}</div><div class="klbl">${d.plates === 1 ? 'Plate' : 'Plates'}</div></div>
+        <div class="kpi-card ${d.needReply.length ? 'sun warn' : ''}"><span class="ic-tile ${d.needReply.length ? 'pink' : 'green'} center">${I('bell-ringing', 'fill')}</span><div class="kval">${d.needReply.length}</div><div class="klbl">Need reply</div></div>
+        <div class="kpi-card"><span class="ic-tile sun center">${I('currency-inr', 'fill')}</span><div class="kval">${H.rupees(cookRev)}</div><div class="klbl">Expected</div></div>
+      </div>
+      ${d.needReply.length ? `<div class="section"><div class="sec-head"><h2>${I('bell-ringing', 'fill')} ${t('Needs your reply')}</h2><span class="pill pink">${d.needReply.length} new</span></div><div class="col gap12 mt12">${d.needReply.map(swipeCard).join('')}</div></div>` : ''}
+      ${Object.keys(groups).length ? `<div class="section"><div class="sec-head"><h2>${I('cooking-pot', 'fill')} ${t('To cook')}</h2><span class="pill green">${toCook.length}</span></div><div class="card mt12" style="padding:0 14px">${Object.entries(groups).sort().map(([key, g]) => `<button class="listrow" data-prep="${g.meal}"><span class="ic-tile ${g.cooking ? 'sun' : 'green'}">${I(g.cooking ? 'fire' : 'clock', 'fill')}</span><div class="grow"><div class="label" style="font-size:16px">${esc(g.label)} · ${g.n} ${g.n === 1 ? 'plate' : 'plates'}</div><div class="caption">${g.cooking ? 'Kitchen closed. Time to cook.' : `Orders close at ${H.fmtTime(d.cutoffs[g.meal])}`}</div></div>${I('caret-right')}</button>`).join('')}</div></div>` : ''}
+      ${ready.length ? `<div class="section"><div class="sec-head"><h2>${I('bag', 'fill')} ${t('Ready for pickup')}</h2><span class="pill sun">${ready.length}</span></div><div class="col gap12 mt12">${ready.map(o => `<div class="card tap" data-hand="${o.id}"><div class="row gap12"><span class="ic-tile sun">${I(o.arrivedAt ? 'hand-waving' : 'bag', 'fill')}</span><div class="grow" style="min-width:0"><div class="row between gap8"><h3 class="ellipsis">${esc(o.customerName)}</h3>${o.arrivedAt ? `<span class="pill sun">${I('hand-waving', 'fill')} ${t('Here now')}</span>` : `<span class="caption">${esc(o.slotLabel)}</span>`}</div><div class="body mt4 ellipsis">${esc(o.items.map(i => i.qty + ' × ' + i.name).join(', '))}</div></div></div></div>`).join('')}</div></div>` : ''}
+      ${done.length ? `<div class="section"><div class="sec-head"><h2>${I('check-circle', 'fill')} ${t('Done')}</h2><span class="caption">${done.length}</span></div><div class="card mt12" style="padding:0 14px">${done.map(o => `<div class="listrow" style="cursor:default"><span class="ic-tile ${doneLabel[o.status][1] === 'green' ? 'leaf' : 'pink'}">${I(o.status === 'collected' ? 'check-circle' : 'x-circle', 'fill')}</span><div class="grow" style="min-width:0"><div class="label ellipsis">${esc(o.customerName)}</div><div class="caption ellipsis">${esc(o.items.map(i => i.qty + ' × ' + i.name).join(', '))}</div></div><span class="pill ${doneLabel[o.status][1]}">${doneLabel[o.status][0]}</span></div>`).join('')}</div></div>` : ''}
+      ${!d.orders.length && !d.needReply.length ? `<div class="empty-cook">
+        <div class="ep-stage">
+          <img class="ep-img" src="img/empty-cook-orders.jpg" alt="Smiling home cook mascot waving">
+          <div class="ep-bubble">Let's get<br>cooking!</div>
+        </div>
+        <h2>${t('No orders yet.')}</h2>
+        <p>${t('Share your menu to get the first one.')}</p>
+        <button type="button" class="ep-cta" data-a="share">${I('whatsapp-logo', 'fill')} ${t('Share my menu')}</button>
+      </div>` : ''}
+      </div>`, '/orders', !!silent);
     const a = app(); wireToggle(a);
     $('[data-a=bell]', a).onclick = openNotes;
-    $$('[data-day]', a).forEach(b => b.onclick = () => { S.day = b.dataset.day; render(orders); });
+    const rf = $('[data-a=refresh]', a);
+    if (rf) rf.onclick = async () => { rf.classList.add('spin'); try { await orders(p, true); } finally { const r2 = $('[data-a=refresh]'); if (r2) setTimeout(() => r2.classList.remove('spin'), 450); } };
+    $$('[data-day]', a).forEach(b => b.onclick = () => { S.day = b.dataset.day; orders(p, true); });
     $$('[data-prep]', a).forEach(b => b.onclick = () => H.nav(`/prep/${date}/${b.dataset.prep}`));
     $$('[data-hand]', a).forEach(b => b.onclick = () => H.nav('/handover/' + b.dataset.hand));
     const sh = $('[data-a=share]', a); if (sh) sh.onclick = shareMenu;
     d.needReply.forEach(o => wireSwipe(o));
-    every(1000, () => d.needReply.forEach(o => { const el = $(`[data-timer="${o.id}"]`); if (!el) return; const ms = o.acceptBy - H.now(); const s = Math.max(0, Math.floor(ms / 1000)); el.innerHTML = `${I('timer')} ${t('Reply in {t}', { t: Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') })}`; el.classList.toggle('low', ms < 180000); if (ms <= 0) render(orders); }));
-    refreshFn = () => { if (!$('.sheet') && !$('.swipe .drag')) render(orders); };
+    S.needReply = d.needReply;
+    if (!silent) every(1000, () => (S.needReply || []).forEach(o => { const el = $(`[data-timer="${o.id}"]`); if (!el) return; const ms = o.acceptBy - H.now(); const s = Math.max(0, Math.floor(ms / 1000)); el.innerHTML = `${I('timer')} ${t('Reply in {t}', { t: Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') })}`; el.classList.toggle('low', ms < 180000); if (ms <= 0) orders(p, true); }));
+    refreshFn = () => { if (!$('.sheet') && !$('.swipe .drag')) orders(p, true); };
+    if (!silent) every(20000, () => { if (!$('.sheet') && !$('.swipe .drag')) orders(p, true); });
     alarmCheck(d.needReply);
   }
   function swipeCard(o) {
-    return `<div class="swipe" data-sw="${o.id}"><div class="under acc">${I('check-circle', 'fill')} ${t('Accept')}</div><div class="card" style="min-height:160px">
+    return `<div class="swipe" data-sw="${o.id}"><div class="under acc">${I('check-circle', 'fill')} ${t('Accept')}</div><div class="card reply-card" style="min-height:160px">
       <div class="row between"><div class="row gap8"><h3>${esc(o.customerName)}</h3>${o.firstOrder ? `<span class="pill new">${t('First order')}</span>` : ''}</div><span class="price">${H.rupees(o.total)}</span></div>
       <div class="bodyL mt4">${o.items.map(i => `${i.qty} × ${esc(i.name)}`).join('<br>')}</div>
       ${o.items.some(i => i.choices.length || i.extras.length || i.note) ? `<div class="chips wrap mt8">${o.items.flatMap(i => [...i.choices, ...i.extras.map(e => e.name + (e.qty > 1 ? ' × ' + e.qty : '')), i.note && '"' + i.note + '"']).filter(Boolean).map(x => `<span class="pill new">${esc(x)}</span>`).join('')}</div>` : ''}
@@ -532,28 +956,64 @@
   }
 
   /* ---------- K-10 Menu ---------- */
-  async function menu() {
+  async function menu(p, silent) {
     await loadK();
     const today = H.C.dateKey(H.now()), date = S.day === 'today' ? today : H.C.addDays(today, 1);
     const m = await H.api('GET', '/cook/menu?date=' + date);
     shell(`<div class="screen"><div class="topbar" style="padding-left:16px"><span class="title">${t('Menu')}</span>${kToggle()}</div>
-      <div class="chips"><button class="chip big ${S.day === 'today' ? 'on' : ''}" data-day="today">${t('Today')}</button><button class="chip big ${S.day === 'tomorrow' ? 'on' : ''}" data-day="tomorrow">${t('Tomorrow')}</button></div>
+      <div class="mt12"><div class="seg-pill" role="tablist">
+        <button type="button" class="${S.day === 'today' ? 'on' : ''}" data-day="today" role="tab" aria-selected="${S.day === 'today'}">${S.day === 'today' ? I('check') : ''}${t('Today')}</button>
+        <button type="button" class="${S.day === 'tomorrow' ? 'on' : ''}" data-day="tomorrow" role="tab" aria-selected="${S.day === 'tomorrow'}">${S.day === 'tomorrow' ? I('check') : ''}${t('Tomorrow')}</button>
+      </div></div>
       ${!m.published ? `<div class="empty">${H.ill('thali')}<h2>${esc(m.label)}'s menu is empty.</h2>${m.canCopy ? `<button class="btn primary mt16" data-a="copy">${t("Copy yesterday's menu")}</button>` : `<button class="btn primary mt16" data-a="pub">Publish my plates</button>`}<button class="btn secondary mt8" data-a="add">${t('Add a plate')}</button></div>` : `
-      <div class="col gap12 mt16">${m.dishes.map(d => `<div class="card" data-d="${d.id}"><div class="row gap12"><img class="thumb" src="${esc(d.photo || '')}" alt="" onerror="this.style.visibility='hidden'"><div class="grow"><div class="row gap8">${H.vegMark(d.veg)}<h3 class="clamp2">${esc(d.name)}</h3></div><div class="price mt4">${H.rupees(d.price)}</div><div class="caption">${esc(d.meals.map(x => t(x === 'lunch' ? 'Lunch' : 'Dinner')).join(' · '))}</div></div><button class="iconbtn" data-edit="${d.id}" aria-label="Edit plate">${I('pencil-simple')}</button></div>
-        <div class="row between mt12"><span class="label">${t('On for today')}</span><button class="switch ${d.on ? 'on' : ''}" data-on="${d.id}" role="switch" aria-checked="${d.on}"></button></div>
-        <div class="row between mt12"><span class="label">${d.left <= 0 ? `<span class="pill none">${t('All plates taken')}</span>` : 'Plates left'}</span><div class="stepper"><button data-m="-" data-id="${d.id}">−</button><span>${d.left}</span><button data-m="+" data-id="${d.id}">+</button></div></div>
-        ${d.left <= 0 ? `<button class="chip mt8" data-more="${d.id}">${t('Add 3 more plates?')}</button>` : ''}</div>`).join('')}</div>
-      <div class="col gap8 mt16"><button class="btn secondary" data-a="add">${I('plus')} ${t('Add a plate')}</button><button class="btn secondary" data-a="share">${I('whatsapp-logo')} ${t('Share my menu')}</button></div>`}</div>`, '/menu');
+      <div class="col gap12 mt16">${m.dishes.map(d => `<article class="mcard ${d.on ? '' : 'off'}" data-d="${d.id}">
+        <div class="mc-top">
+          <img class="mc-thumb" src="${esc(d.photo || '')}" alt="" onerror="this.style.visibility='hidden'">
+          <div class="grow" style="min-width:0">
+            <div class="row gap8" style="align-items:flex-start">${H.vegMark(d.veg)}<h3 class="mc-title grow">${esc(d.name)}</h3></div>
+            <div class="mc-price">${H.rupees(d.price)}</div>
+            <div class="mc-meals">${esc(d.meals.map(x => t(x === 'lunch' ? 'Lunch' : 'Dinner')).join(' · '))}</div>
+          </div>
+          <button type="button" class="mc-edit" data-edit="${d.id}" aria-label="Edit plate">${I('pencil-simple')}</button>
+        </div>
+        <div class="mc-sep"></div>
+        <div class="mc-row">
+          <span class="mc-lbl">${esc(S.day === 'tomorrow' ? 'On for tomorrow' : t('On for today'))}</span>
+          <button class="switch ${d.on ? 'on' : ''}" data-on="${d.id}" role="switch" aria-checked="${d.on}"></button>
+        </div>
+        <div class="mc-row">
+          <span class="mc-lbl">${d.left <= 0 ? `<span class="pill none">${t('All plates taken')}</span>` : 'Plates left'}</span>
+          <div class="mc-step"><button type="button" data-m="-" data-id="${d.id}" aria-label="Decrease">−</button><span data-left="${d.id}">${d.left}</span><button type="button" data-m="+" data-id="${d.id}" aria-label="Increase">+</button></div>
+        </div>
+        ${d.left <= 0 ? `<button class="chip mt8" data-more="${d.id}">${t('Add 3 more plates?')}</button>` : ''}
+      </article>`).join('')}</div>
+      <div class="menu-actions">
+        <button type="button" class="btn-add" data-a="add">${I('plus')} ${t('Add a plate')}</button>
+        <button type="button" class="btn-share" data-a="share">${I('whatsapp-logo')} ${t('Share my menu')}</button>
+      </div>`}</div>`, '/menu', !!silent);
     const a = app(); wireToggle(a);
-    $$('[data-day]', a).forEach(b => b.onclick = () => { S.day = b.dataset.day; render(menu); });
-    const cp = $('[data-a=copy]', a); if (cp) cp.onclick = () => H.busy(cp, async () => { await H.api('POST', '/cook/menu/publish', { date, copy: true }); H.toast('Menu is up. Change what differs today.'); render(menu); });
-    const pb = $('[data-a=pub]', a); if (pb) pb.onclick = () => H.busy(pb, async () => { await H.api('POST', '/cook/menu/publish', { date }); render(menu); });
+    $$('[data-day]', a).forEach(b => b.onclick = () => { S.day = b.dataset.day; menu(p, true); });
+    const cp = $('[data-a=copy]', a); if (cp) cp.onclick = () => H.busy(cp, async () => { await H.api('POST', '/cook/menu/publish', { date, copy: true }); H.toast('Menu is up. Change what differs today.'); menu(p, true); });
+    const pb = $('[data-a=pub]', a); if (pb) pb.onclick = () => H.busy(pb, async () => { await H.api('POST', '/cook/menu/publish', { date }); menu(p, true); });
     $$('[data-a=add]', a).forEach(b => b.onclick = () => plateEditor(null));
     const sh = $('[data-a=share]', a); if (sh) sh.onclick = shareMenu;
-    $$('[data-on]', a).forEach(b => b.onclick = async () => { const on = !b.classList.contains('on'); await H.api('POST', '/cook/menu/item', { date, dishId: b.dataset.on, on }); b.classList.toggle('on', on); });
-    $$('[data-m]', a).forEach(b => b.onclick = async () => { const d = m.dishes.find(x => x.id === b.dataset.id); d.left = Math.max(0, d.left + (b.dataset.m === '+' ? 1 : -1)); await H.api('POST', '/cook/menu/item', { date, dishId: d.id, left: d.left }); render(menu); });
-    $$('[data-more]', a).forEach(b => b.onclick = async () => { await H.api('POST', '/cook/menu/item', { date, dishId: b.dataset.more, left: 3 }); H.toast('3 more plates added.'); render(menu); });
+    $$('[data-on]', a).forEach(b => b.onclick = async () => {
+      const on = !b.classList.contains('on');
+      await H.api('POST', '/cook/menu/item', { date, dishId: b.dataset.on, on });
+      b.classList.toggle('on', on); b.setAttribute('aria-checked', on);
+      const card = b.closest('.mcard'); if (card) card.classList.toggle('off', !on);
+    });
+    $$('[data-m]', a).forEach(b => b.onclick = async () => {
+      const d = m.dishes.find(x => x.id === b.dataset.id);
+      const prevLeft = d.left;
+      d.left = Math.max(0, d.left + (b.dataset.m === '+' ? 1 : -1));
+      const sp = $(`[data-left="${d.id}"]`, a); if (sp) sp.textContent = d.left;
+      await H.api('POST', '/cook/menu/item', { date, dishId: d.id, left: d.left });
+      if ((prevLeft === 0) !== (d.left === 0)) menu(p, true);
+    });
+    $$('[data-more]', a).forEach(b => b.onclick = async () => { await H.api('POST', '/cook/menu/item', { date, dishId: b.dataset.more, left: 3 }); H.toast('3 more plates added.'); menu(p, true); });
     $$('[data-edit]', a).forEach(b => b.onclick = () => plateEditor(m.dishes.find(x => x.id === b.dataset.edit)));
+    refreshFn = () => { if (!$('.sheet') && !$('.dialog')) menu(p, true); };
   }
   function plateEditor(d) {
     const o = (d && d.options) || {}; let photo = d ? d.photo : null;
@@ -584,16 +1044,33 @@
   }
 
   /* ---------- K-11 Earnings ---------- */
-  async function earnings() {
+  async function earnings(p, silent) {
     await loadK();
     const e = await H.api('GET', '/cook/earnings');
-    shell(`<div class="screen"><div class="topbar" style="padding-left:16px"><span class="title">${t('Earnings')}</span></div>
-      <div class="card"><div class="display">${H.rupees(e.week)}</div><div class="label mt4">${t('This week · {n} plates', { n: e.weekPlates })}</div></div>
-      <h2 class="mt24">By day</h2><div class="card mt12" style="padding:0 16px">${e.days.length ? e.days.map(x => `<div class="listrow" style="cursor:default"><span class="grow label">${esc(x.label)}</span><span class="body">${x.plates} ${x.plates === 1 ? "plate" : "plates"}</span><span class="price" style="min-width:72px;text-align:right">${H.rupees(x.amount)}</span></div>`).join('') : '<p class="body" style="padding:16px 0">Your first earnings show here.</p>'}</div>
-      <h2 class="mt24">Payouts</h2><div class="card mt12"><div class="row between"><span class="label">${t('On the way')}</span><span class="price">${H.rupees(e.onTheWay)}</span></div><p class="caption mt4">Sent to ${esc(S.k.upi || 'your UPI ID')} every week.</p>
-        ${e.paid.length ? `<div class="label mt16">${t('Paid')}</div>${e.paid.map(p => `<div class="row between mt8"><div><div class="body" style="color:var(--ink)">${esc(H.dt(p.paidAt))}</div><div class="caption">UTR ${esc(p.utr)}</div></div><span class="price">${H.rupees(p.amount)}</span></div>`).join('')}` : ''}</div>
-      ${e.rated ? `<h2 class="mt24">How it tasted</h2><div class="card mt12"><div class="label">${e.homePct}% said just like home</div><div class="bar-h mt8"><i style="width:${e.homePct}%;background:var(--heart)"></i></div>${e.tags.length ? `<div class="chips wrap mt12">${e.tags.map(([x, n]) => `<span class="pill new">${esc(x)} × ${n}</span>`).join('')}</div>` : ''}<p class="caption mt8">From ${e.rated} ratings</p></div>` : ''}
-      <p class="body center mt24"><a href="https://wa.me/919000000001?text=${encodeURIComponent('Hi Homie, I have a question about a payout.')}" target="_blank" rel="noopener">${t('Questions about a payout? Message us on WhatsApp.')}</a></p></div>`, '/earnings');
+    const maxDay = Math.max(1, ...e.days.map(x => x.amount));
+    const upiNote = S.k.upi ? esc(S.k.upi) : 'linked account';
+    shell(`<div class="screen"><div class="topbar" style="padding-left:16px"><span class="title">${t('Earnings')}</span>${refreshBtn()}<button class="iconbtn" data-a="bell" aria-label="Notifications">${I('bell')}${S.notes.some(n => !n.read) ? '<span class="dot"></span>' : ''}</button></div>
+      <div class="dash-hero mt8">
+        <div><span class="dh-pill">${I('wallet', 'fill')} ${t(e.weekPlates === 1 ? 'This week · {n} plate' : 'This week · {n} plates', { n: e.weekPlates })}</span></div>
+        <div class="display" style="color:#FFFFFF;margin-top:8px;font-size:36px;line-height:40px">${H.rupees(e.week)}</div>
+        <div><span class="dh-foot-pill">${I('paper-plane-tilt')} <span>On the way: <b>${H.rupees(e.onTheWay)}</b> · Paid weekly to ${upiNote}</span></span></div>
+      </div>
+      <div class="sec-head mt24"><h2>${I('chart-bar', 'fill')} By day</h2><span class="caption">${e.days.length} ${e.days.length === 1 ? 'day' : 'days'}</span></div>
+      ${e.days.length
+        ? `<div class="card mt12"><div class="mini-chart">${e.days.slice(-7).map(x => `<div class="mini-col"><div class="mbar" style="height:${Math.max(12, Math.round(x.amount / maxDay * 100))}%"><span class="mval">₹${x.amount}</span></div><span class="mlbl">${esc(String(x.label).slice(0, 6))}</span></div>`).join('')}</div><div class="hr" style="margin:8px 0 4px"></div>${e.days.map(x => `<div class="listrow" style="cursor:default;padding:10px 0"><span class="ic-tile green">${I('calendar-check', 'fill')}</span><span class="grow label">${esc(x.label)}</span><span class="caption">${x.plates} ${x.plates === 1 ? "plate" : "plates"}</span><span class="price" style="min-width:64px;text-align:right">${H.rupees(x.amount)}</span></div>`).join('')}</div>`
+        : `<div class="card earn-empty mt12"><img src="img/empty-earnings.jpg" alt="Cute pink piggy bank with a golden coin"><p>Your first earnings show here.</p></div>`}
+      <div class="sec-head mt24"><h2>${I('bank', 'fill')} Payouts</h2></div>
+      <div class="card mt12">
+        <div class="row between"><div class="row gap12"><span class="ic-tile sun">${I('hourglass-medium', 'fill')}</span><div><div class="label">${t('On the way')}</div><div class="caption">Sent weekly to ${upiNote}</div></div></div><span class="price">${H.rupees(e.onTheWay)}</span></div>
+        ${e.paid.length ? `<div class="hr" style="margin:12px 0"></div><div class="label mb8">${t('Paid')}</div>${e.paid.map(p => `<div class="row between mt8"><div class="row gap12"><span class="ic-tile leaf">${I('check-circle', 'fill')}</span><div><div class="body" style="color:var(--ink);font-weight:600">${esc(H.dt(p.paidAt))}</div><div class="caption">UTR ${esc(p.utr)}</div></div></div><span class="price ok">${H.rupees(p.amount)}</span></div>`).join('')}` : ''}
+      </div>
+      ${e.rated ? `<div class="sec-head mt24"><h2>${I('heart', 'fill')} How it tasted</h2><span class="pill green">${e.rated} ratings</span></div><div class="card mt12"><div class="row between"><div class="label">${e.homePct}% said just like home</div><span class="price" style="color:var(--heart)">${e.homePct}%</span></div><div class="bar-h mt8"><i style="width:${e.homePct}%;background:linear-gradient(90deg,#F2788A,var(--heart))"></i></div>${e.tags.length ? `<div class="chips wrap mt12">${e.tags.map(([x, n]) => `<span class="pill new">${esc(x)} × ${n}</span>`).join('')}</div>` : ''}<p class="caption mt8">From ${e.rated} ratings</p></div>` : ''}
+      <a class="earn-help" href="https://wa.me/919000000001?text=${encodeURIComponent('Hi Homie, I have a question about a payout.')}" target="_blank" rel="noopener">${t('Questions about a payout? Message us on WhatsApp.')} ${I('whatsapp-logo')}</a></div>`, '/earnings', !!silent);
+    const a = app();
+    const bl = $('[data-a=bell]', a); if (bl) bl.onclick = openNotes;
+    const rf = $('[data-a=refresh]', a);
+    if (rf) rf.onclick = async () => { rf.classList.add('spin'); try { await earnings(p, true); } finally { const r2 = $('[data-a=refresh]'); if (r2) setTimeout(() => r2.classList.remove('spin'), 450); } };
+    refreshFn = () => earnings(p, true);
   }
 
   /* ---------- K-12 Share my menu ---------- */
@@ -673,7 +1150,7 @@
     $('[data-a=lang]', a).onclick = () => H.nav('/lang');
     $('[data-a=test]', a).onclick = () => { H.play('homie_order_loud', true); H.haptic('order'); };
     $$('[data-sw]', a).forEach(b => b.onclick = async () => {
-      if (b.disabled) return; const on = !b.classList.contains('on'); b.classList.toggle('on', on);
+      if (b.disabled) return; const on = !b.classList.contains('on'); b.classList.toggle('on', on); b.setAttribute('aria-checked', on);
       if (b.dataset.sw === 'sounds') { H.store.set('homie.sounds.cook', on ? '1' : '0'); if (!on) H.toast('Sounds are off. New-order alerts still ring.'); }
       if (b.dataset.sw === 'repeat') S.k = await H.api('PATCH', '/cook/me', { autoRepeat: on });
     });

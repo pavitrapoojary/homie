@@ -1,0 +1,26 @@
+{
+  "version": 2,
+  "redirects": [
+    { "source": "/playground/customer", "destination": "/playground.html?role=customer", "permanent": false },
+    { "source": "/playground/cook", "destination": "/playground.html?role=cook", "permanent": false },
+    { "source": "/playground/admin", "destination": "/playground.html?role=admin", "permanent": false }
+  ],
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index.js" },
+    { "source": "/", "destination": "/index.html" },
+    { "source": "/customer", "destination": "/customer.html" },
+    { "source": "/cook", "destination": "/cook.html" },
+    { "source": "/admin", "destination": "/admin.html" },
+    { "source": "/demo", "destination": "/demo.html" },
+    { "source": "/playground", "destination": "/playground.html" },
+    { "source": "/k/:id", "destination": "/customer.html" }
+  ],
+  "headers": [
+    {
+      "source": "/img/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }
+      ]
+    }
+  ]
+}

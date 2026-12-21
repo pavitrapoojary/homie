@@ -35,26 +35,33 @@
   }
   const rupees = n => '₹' + Math.round(n).toLocaleString('en-IN');
 
+  const STATES = ['Maharashtra', 'Tamil Nadu', 'Karnataka'];
   const CITIES = [
-    { name: 'Chennai', lat: 13.0827, lng: 80.2707, live: true },
-    { name: 'Pune', lat: 18.5204, lng: 73.8567, live: true },
-    { name: 'Bengaluru', lat: 12.9716, lng: 77.5946, live: false },
-    { name: 'Hyderabad', lat: 17.385, lng: 78.4867, live: false },
-    { name: 'Mumbai', lat: 19.076, lng: 72.8777, live: false },
-    { name: 'Delhi', lat: 28.6139, lng: 77.209, live: false }
+    { name: 'Pune', state: 'Maharashtra', lat: 18.5204, lng: 73.8567, live: true },
+    { name: 'Chennai', state: 'Tamil Nadu', lat: 13.0827, lng: 80.2707, live: true },
+    { name: 'Bengaluru', state: 'Karnataka', lat: 12.9716, lng: 77.5946, live: true },
+    { name: 'Mumbai', state: 'Maharashtra', lat: 19.076, lng: 72.8777, live: false }
   ];
   const LOCALITIES = [
-    ['Velachery', 'Chennai', 12.9815, 80.218], ['Adyar', 'Chennai', 13.0012, 80.2565], ['T Nagar', 'Chennai', 13.0418, 80.2341],
-    ['Guindy', 'Chennai', 13.0067, 80.2206], ['Anna Nagar', 'Chennai', 13.085, 80.2101], ['Mylapore', 'Chennai', 13.0368, 80.2676],
-    ['Porur', 'Chennai', 13.0382, 80.1565], ['Thiruverkadu', 'Chennai', 13.073, 80.127], ['Perungudi', 'Chennai', 12.9654, 80.2461],
-    ['Thoraipakkam, OMR', 'Chennai', 12.9416, 80.2362], ['Sholinganallur', 'Chennai', 12.901, 80.2279], ['Tambaram', 'Chennai', 12.9249, 80.1],
-    ['Nungambakkam', 'Chennai', 13.0569, 80.2425], ['Egmore', 'Chennai', 13.0732, 80.2609], ['Kodambakkam', 'Chennai', 13.0521, 80.2255],
+    // Maharashtra — Pune & Mumbai
     ['Kothrud', 'Pune', 18.5074, 73.8077], ['Karve Nagar', 'Pune', 18.49, 73.82], ['Shivajinagar', 'Pune', 18.5308, 73.8475],
     ['Baner', 'Pune', 18.559, 73.7868], ['Hinjewadi', 'Pune', 18.5913, 73.7389], ['Viman Nagar', 'Pune', 18.5679, 73.9143],
     ['Aundh', 'Pune', 18.558, 73.8075], ['Deccan Gymkhana', 'Pune', 18.5167, 73.8415], ['Koregaon Park', 'Pune', 18.5362, 73.8939],
-    ['Koramangala', 'Bengaluru', 12.9352, 77.6245], ['HSR Layout', 'Bengaluru', 12.9116, 77.6474], ['Indiranagar', 'Bengaluru', 12.9719, 77.6412],
-    ['Whitefield', 'Bengaluru', 12.9698, 77.75], ['Gachibowli', 'Hyderabad', 17.4401, 78.3489], ['Madhapur', 'Hyderabad', 17.4483, 78.3915],
-    ['Andheri', 'Mumbai', 19.1136, 72.8697], ['Powai', 'Mumbai', 19.1176, 72.906], ['Saket', 'Delhi', 28.5245, 77.2066]
+    ['Andheri', 'Mumbai', 19.1136, 72.8697], ['Powai', 'Mumbai', 19.1176, 72.906], ['Bandra', 'Mumbai', 19.0596, 72.8295],
+    ['Dadar', 'Mumbai', 19.0178, 72.8478], ['Thane West', 'Mumbai', 19.2183, 72.9781],
+    // Tamil Nadu — Chennai
+    ['Velachery', 'Chennai', 12.9815, 80.218], ['Adyar', 'Chennai', 13.0012, 80.2565], ['T Nagar', 'Chennai', 13.0418, 80.2341],
+    ['Guindy', 'Chennai', 13.0067, 80.2206], ['Anna Nagar', 'Chennai', 13.085, 80.2101], ['Mylapore', 'Chennai', 13.0368, 80.2676],
+    ['Porur', 'Chennai', 13.0382, 80.1565], ['Perungudi', 'Chennai', 12.9654, 80.2461],
+    ['Thoraipakkam, OMR', 'Chennai', 12.9416, 80.2362], ['Sholinganallur', 'Chennai', 12.901, 80.2279],
+    ['Tambaram', 'Chennai', 12.9249, 80.1], ['Nungambakkam', 'Chennai', 13.0569, 80.2425],
+    ['Egmore', 'Chennai', 13.0732, 80.2609], ['Kodambakkam', 'Chennai', 13.0521, 80.2255],
+    // Karnataka — Bengaluru
+    ['Indiranagar', 'Bengaluru', 12.9719, 77.6412], ['Koramangala', 'Bengaluru', 12.9352, 77.6245],
+    ['HSR Layout', 'Bengaluru', 12.9116, 77.6474], ['Whitefield', 'Bengaluru', 12.9698, 77.75],
+    ['Jayanagar', 'Bengaluru', 12.9308, 77.5838], ['Malleshwaram', 'Bengaluru', 13.0031, 77.5643],
+    ['BTM Layout', 'Bengaluru', 12.9166, 77.6101], ['JP Nagar', 'Bengaluru', 12.9077, 77.5851],
+    ['Electronic City', 'Bengaluru', 12.8456, 77.6603], ['Bellandur', 'Bengaluru', 12.925, 77.6762]
   ].map(([area, city, lat, lng]) => ({ area, city, lat, lng }));
 
   function cityFor(p) {
@@ -69,9 +76,7 @@
   }
 
   const STATE_CUISINE = {
-    'Maharashtra': 'Maharashtrian', 'Gujarat': 'Gujarati', 'Punjab': 'Punjabi', 'Rajasthan': 'Rajasthani', 'Uttar Pradesh': 'North Indian',
-    'Bihar': 'North Indian', 'West Bengal': 'Bengali', 'Odisha': 'Odia', 'Tamil Nadu': 'Tamil', 'Kerala': 'Kerala', 'Karnataka': 'Kannadiga',
-    'Telangana': 'Telugu', 'Andhra Pradesh': 'Telugu'
+    'Maharashtra': 'Maharashtrian', 'Tamil Nadu': 'Tamil', 'Karnataka': 'Kannadiga'
   };
   const REJECT_TEXT = {
     'FSSAI photo not clear': 'The FSSAI photo is not clear enough to read.',
@@ -101,7 +106,7 @@
   /* ---------- seed ---------- */
   function seed(now, withDemo) {
     const s = {
-      v: 3, users: [], sessions: {}, otps: {}, kitchens: [], dishes: [], menus: {}, orders: [], payouts: [], waitlist: [],
+      v: 5, users: [], sessions: {}, otps: {}, kitchens: [], dishes: [], menus: {}, orders: [], payouts: [], waitlist: [],
       audit: [], events: [], notes: [], outbox: [], favs: {}, flags: {}, cities: clone(CITIES),
       settings: { clockOffset: 0, acceptWindowMin: 15, commissionPct: 0, devOtp: true, outsideSpend: 150, pilotTarget: 50, allowlist: ['9000000001', '9000000002'], defaultLunchCutoff: { day: 'prev', time: '21:00' }, defaultDinnerCutoff: { day: 'same', time: '15:00' }, defaultSlots: ['12:30-13:30', '13:30-14:30', '19:30-20:30', '20:30-21:30'], templates: clone(REJECT_TEXT) },
       seq: 1000
@@ -115,61 +120,105 @@
       s.users.push(u);
       const k = {
         id, userId: u.id, firstName: o.first, title: o.title, kitchenName: o.kname, address: o.addr, cuisines: o.cuisines, vegType: o.veg,
-        fssaiNumber: o.fssai, fssaiPhoto: licenceArt(o.kname, o.fssai), facePhoto: faceArt(o.first[0], o.bg), kitchenPhoto: null,
+        fssaiNumber: o.fssai, fssaiPhoto: licenceArt(o.kname, o.fssai), facePhoto: o.face || faceArt(o.first[0], o.bg), kitchenPhoto: null,
         years: o.years, status: o.status || 'live', isOpen: true, cutoffs: o.cutoffs, slots: o.slots.map((x, i) => ({ id: id + '-s' + i, meal: x[0], start: x[1], end: x[2] })),
         upi: o.first.toLowerCase() + '@okaxis', contactPhone: o.phone, submittedAt: o.submitted || now - 20 * DAY, decidedAt: o.status === 'in_review' ? null : now - 19 * DAY,
         reviewer: o.status === 'in_review' ? null : 'Admin One', autoRepeat: true, chatStep: 99, setupStep: 99, licenceValidUntil: o.validUntil || addDays(today, 300), lang: 'en', pausedUntil: null, misses: [], createdAt: now - 21 * DAY
       };
       s.kitchens.push(k);
-      o.dishes.forEach((d, i) => s.dishes.push({ id: id + '-d' + i, cookId: id, name: d[0], desc: d[1], price: d[2], veg: d[3], capacity: d[4], meals: d[5], photo: dishArt(d[6], d[7], i), options: d[8] || {}, active: true, createdAt: now - 20 * DAY }));
+      o.dishes.forEach((d, i) => s.dishes.push({ id: id + '-d' + i, cookId: id, name: d[0], desc: d[1], price: d[2], veg: d[3], capacity: d[4], meals: d[5], photo: d[6] || dishArt(d[7] || '#F7B127', d[8] || ['#6B8E3A'], i), options: d[9] || {}, active: true, createdAt: now - 20 * DAY }));
       if (k.status === 'live') { publish(s, k, today, null, true); publish(s, k, addDays(today, 1), null, true); }
       return k;
     };
     const lunchPrev = { lunch: { day: 'prev', time: '21:00' }, dinner: { day: 'same', time: '17:00' } };
     const lunchSame = { lunch: { day: 'same', time: '10:00' }, dinner: { day: 'same', time: '17:00' } };
     const sp = { spice: true, noOnion: true, noGarlic: true, lessOil: true };
-    K({ key: 'lakshmi', first: 'Lakshmi', title: 'Lakshmi aunty', kname: "Lakshmi's Kitchen", phone: '9000000101', bg: '#6B8E3A', years: 10, cuisines: ['Tamil'], veg: 'veg', fssai: '22419014000123',
-      addr: { flat: 'Flat 4B, Lotus Apartments', landmark: 'Near Phoenix Mall', area: 'Velachery', city: 'Chennai', lat: 12.9842, lng: 80.2201 }, cutoffs: lunchPrev,
+
+    // Tamil Nadu — Chennai
+    K({
+      key: 'lakshmi', first: 'Lakshmi', title: 'Lakshmi aunty', kname: "Lakshmi's Kitchen", phone: '9000000101', bg: '#6B8E3A', face: 'img/cook-lakshmi.jpg', years: 12, cuisines: ['Tamil'], veg: 'veg', fssai: '22419014000123',
+      addr: { flat: 'Flat 4B, Lotus Apartments', landmark: 'Near Phoenix Mall', area: 'Velachery', city: 'Chennai', lat: 12.9842, lng: 80.2201 }, cutoffs: lunchSame,
       slots: [['lunch', '12:30', '13:30'], ['lunch', '13:30', '14:30'], ['dinner', '19:30', '20:30']],
-      dishes: [['Rasam rice with beans poriyal', '1 plate: 1 bowl rice, 1 cup rasam, 1 poriyal, 1 papad', 70, true, 10, ['lunch', 'dinner'], '#F7B127', ['#D63F55', '#6B8E3A', '#FBE3A0'], { ...sp, extras: [{ name: 'Extra papad', price: 5 }] }],
-        ['Curd rice with mango pickle', '1 plate: 1 bowl curd rice, pickle, 1 vadam', 60, true, 8, ['lunch'], '#FFFFFF', ['#F7B127', '#E6DFC3'], { lessOil: true }],
-        ['Lemon sevai with coconut chutney', '1 plate: sevai, chutney, 1 vada', 65, true, 6, ['dinner'], '#F7B127', ['#FFFFFF', '#6B8E3A'], { spice: true }]] });
-    K({ key: 'meena', first: 'Meena', title: 'Meena didi', kname: "Meena's Home Kitchen", phone: '9000000102', bg: '#F7B127', years: 6, cuisines: ['Maharashtrian'], veg: 'both', fssai: '21519027000456',
-      addr: { flat: '12, Gandhi Nagar 2nd Street', landmark: 'Opposite the temple', area: 'Adyar', city: 'Chennai', lat: 13.0049, lng: 80.2551 }, cutoffs: lunchSame,
+      dishes: [
+        ['Rasam rice with beans poriyal', '1 plate: 1 bowl rice, 1 cup rasam, 1 poriyal, 1 papad', 70, true, 10, ['lunch', 'dinner'], 'img/dish-rasam-rice.jpg', null, null, { ...sp, extras: [{ name: 'Extra papad', price: 5 }] }],
+        ['Curd rice with mango pickle', '1 plate: 1 bowl curd rice, pickle, 1 vadam', 60, true, 8, ['lunch'], 'img/dish-curd-rice.jpg', null, null, { lessOil: true }],
+        ['Lemon sevai with coconut chutney', '1 plate: sevai, chutney, 1 vada', 65, true, 6, ['dinner'], 'img/dish-lemon-sevai.jpg', null, null, { spice: true }]
+      ]
+    });
+    K({
+      key: 'meena', first: 'Meena', title: 'Meena didi', kname: "Meena's Home Kitchen", phone: '9000000102', bg: '#F7B127', face: 'img/cook-meena.jpg', years: 7, cuisines: ['Tamil', 'Maharashtrian'], veg: 'both', fssai: '21519027000456',
+      addr: { flat: '12, Gandhi Nagar 2nd Street', landmark: 'Opposite the temple', area: 'Adyar', city: 'Chennai', lat: 13.0049, lng: 80.2551 }, cutoffs: lunchPrev,
       slots: [['lunch', '12:30', '13:30'], ['lunch', '13:30', '14:30'], ['dinner', '19:30', '20:30'], ['dinner', '20:30', '21:30']],
-      dishes: [['Varan bhaat with tup', '1 plate: rice, varan, ghee, 1 bhaji, lemon', 80, true, 10, ['lunch', 'dinner'], '#FBE3A0', ['#F7B127', '#6B8E3A'], sp],
-        ['Chicken rassa with 2 bhakri', '1 plate: 1 bowl rassa, 2 bhakri, onion, lemon', 120, false, 6, ['dinner'], '#B32D43', ['#E6DFC3', '#E6DFC3', '#FBE3A0'], { spice: true, extras: [{ name: 'Extra bhakri', price: 10 }] }],
-        ['Pithla bhakri', '1 plate: pithla, 2 bhakri, thecha', 75, true, 8, ['lunch'], '#F7B127', ['#E6DFC3', '#6B8E3A'], { spice: true, extras: [{ name: 'Extra bhakri', price: 10 }] }]] });
-    K({ key: 'fatima', first: 'Fatima', title: 'Fatima', kname: "Fatima's Malabar Kitchen", phone: '9000000103', bg: '#D63F55', years: 14, cuisines: ['Kerala'], veg: 'both', fssai: '22419033000789',
-      addr: { flat: 'No. 7, Second Cross Road', landmark: 'Behind the bus depot', area: 'Guindy', city: 'Chennai', lat: 13.0088, lng: 80.2129 }, cutoffs: lunchPrev,
-      slots: [['lunch', '13:00', '14:00'], ['dinner', '20:00', '21:00']],
-      dishes: [['Kerala fish curry meals', '1 plate: matta rice, fish curry, thoran, pickle', 130, false, 6, ['lunch'], '#E8EFDC', ['#B32D43', '#6B8E3A', '#F7B127'], { spice: true }],
-        ['Appam with vegetable stew', '1 plate: 3 appam, 1 bowl stew', 90, true, 8, ['dinner'], '#FFFFFF', ['#FBE3A0', '#FFFFFF'], { extras: [{ name: 'Extra appam', price: 15 }] }]] });
-    K({ key: 'sunita', first: 'Sunita', title: 'Sunita aunty', kname: "Sunita's Kitchen", phone: '9000000104', bg: '#3B5321', years: 20, cuisines: ['Maharashtrian'], veg: 'veg', fssai: '21519041000321',
-      addr: { flat: 'B-3, Shanti Niwas', landmark: 'Near Karishma Society', area: 'Kothrud', city: 'Pune', lat: 18.5052, lng: 73.8121 }, cutoffs: lunchPrev,
+      dishes: [
+        ['Sambar sadam with appalam', '1 plate: rice, sambar, beans poriyal, crisp appalam', 75, true, 10, ['lunch', 'dinner'], 'img/dish-sambar-sadam.jpg', null, null, sp],
+        ['Chettinad chicken curry with rice', '1 plate: spicy Chettinad gravy, steamed rice, onion', 120, false, 6, ['lunch', 'dinner'], 'img/dish-chettinad-chicken.jpg', null, null, { spice: true, extras: [{ name: 'Extra rice', price: 15 }] }]
+      ]
+    });
+
+    // Maharashtra — Pune
+    K({
+      key: 'sunita', first: 'Sunita', title: 'Sunita aunty', kname: "Sunita's Kitchen", phone: '9000000104', bg: '#3B5321', face: 'img/cook-sunita.jpg', years: 18, cuisines: ['Maharashtrian'], veg: 'veg', fssai: '21519041000321',
+      addr: { flat: 'B-3, Shanti Niwas', landmark: 'Near Karishma Society', area: 'Kothrud', city: 'Pune', lat: 18.5052, lng: 73.8121 }, cutoffs: lunchSame,
       slots: [['lunch', '12:30', '13:30'], ['lunch', '13:30', '14:30'], ['dinner', '19:30', '20:30']],
-      dishes: [['Maharashtrian veg thali', '1 plate: 2 chapati, bhaji, varan, rice, koshimbir', 110, true, 12, ['lunch', 'dinner'], '#F7B127', ['#6B8E3A', '#FBE3A0', '#E6DFC3', '#D63F55'], { ...sp, extras: [{ name: 'Extra chapati', price: 10 }] }],
-        ['Masale bhaat', '1 plate: masale bhaat, kadhi, papad', 85, true, 8, ['dinner'], '#F7B127', ['#FFF1CC'], { spice: true }]] });
-    K({ key: 'harpreet', first: 'Harpreet', title: 'Harpreet bhaiya', kname: 'Pind Da Swaad', phone: '9000000105', bg: '#B32D43', years: 4, cuisines: ['Punjabi'], veg: 'veg', fssai: '21519052000654',
+      dishes: [
+        ['Maharashtrian veg thali', '1 plate: 2 chapati, bhaji, varan, rice, koshimbir', 110, true, 12, ['lunch', 'dinner'], 'img/dish-maharashtrian-thali.jpg', null, null, { ...sp, extras: [{ name: 'Extra chapati', price: 10 }] }],
+        ['Pithla bhakri with thecha', '1 plate: warm pithla, 2 jowar bhakri, green thecha', 75, true, 8, ['lunch'], 'img/dish-pithla-bhakri.jpg', null, null, { spice: true, extras: [{ name: 'Extra bhakri', price: 10 }] }],
+        ['Masale bhaat with kadhi', '1 plate: masale bhaat, kadhi, papad', 85, true, 8, ['dinner'], 'img/dish-masale-bhaat.jpg', null, null, { spice: true }]
+      ]
+    });
+    K({
+      key: 'prashant', first: 'Prashant', title: 'Prashant bhaiya', kname: 'Gharguti Chav', phone: '9000000105', bg: '#B32D43', face: 'img/cook-prashant.jpg', years: 8, cuisines: ['Maharashtrian', 'Kannadiga'], veg: 'both', fssai: '21519052000654',
       addr: { flat: 'Flat 502, Sai Heights', landmark: 'Baner Road', area: 'Baner', city: 'Pune', lat: 18.5615, lng: 73.7849 }, cutoffs: lunchSame,
       slots: [['lunch', '13:00', '14:00'], ['dinner', '20:00', '21:00']],
-      dishes: [['Rajma chawal', '1 plate: rajma, jeera rice, salad, pickle', 90, true, 10, ['lunch', 'dinner'], '#B32D43', ['#FFFFFF', '#6B8E3A'], sp],
-        ['Aloo paratha with curd', '1 plate: 2 parathas, curd, butter, pickle', 80, true, 10, ['dinner'], '#F7B127', ['#FFFFFF', '#FBE3A0'], { extras: [{ name: 'Extra paratha', price: 25 }] }]] });
-    K({ key: 'kavitha', first: 'Kavitha', title: 'Kavitha didi', kname: "Kavitha's Tiffin", phone: '9000000106', bg: '#6B8E3A', years: 3, cuisines: ['Tamil', 'Kerala'], veg: 'veg', fssai: '22419066000111', status: 'in_review', submitted: now - 3 * HOUR,
-      addr: { flat: '21, Lakshmi Nagar', landmark: 'Near Porur junction', area: 'Porur', city: 'Chennai', lat: 13.0359, lng: 80.1589 }, cutoffs: lunchPrev, slots: [], dishes: [] });
-    K({ key: 'ramesh', first: 'Ramesh', title: 'Ramesh uncle', kname: "Ramesh's Tiffin Centre", phone: '9000000107', bg: '#F7B127', years: 8, cuisines: ['Telugu'], veg: 'both', fssai: '2241907700', status: 'in_review', submitted: now - 26 * HOUR,
-      addr: { flat: '4th Avenue, AB Block', landmark: '', area: 'Anna Nagar', city: 'Chennai', lat: 13.0868, lng: 80.2089 }, cutoffs: lunchPrev, slots: [], dishes: [] });
+      dishes: [
+        ['Varan bhaat with tup', '1 plate: steamed rice, dal varan, ghee, bhaji, lemon', 80, true, 10, ['lunch', 'dinner'], 'img/dish-varan-bhaat.jpg', null, null, sp],
+        ['Kolhapuri chicken rassa with bhakri', '1 plate: fiery Kolhapuri rassa, 2 bhakri, onion, lemon', 125, false, 6, ['lunch', 'dinner'], 'img/dish-kolhapuri-chicken.jpg', null, null, { spice: true, extras: [{ name: 'Extra bhakri', price: 10 }] }]
+      ]
+    });
+
+    // Karnataka — Bengaluru
+    K({
+      key: 'kavya', first: 'Kavya', title: 'Kavya didi', kname: "Kavya's Mane Oota", phone: '9000000103', bg: '#D63F55', face: 'img/cook-kavya.jpg', years: 6, cuisines: ['Kannadiga'], veg: 'veg', fssai: '21223014000789',
+      addr: { flat: 'No. 18, 12th Main Road', landmark: 'Near ESI Hospital', area: 'Indiranagar', city: 'Bengaluru', lat: 12.9712, lng: 77.6435 }, cutoffs: lunchSame,
+      slots: [['lunch', '12:30', '13:30'], ['lunch', '13:30', '14:30'], ['dinner', '19:30', '20:30']],
+      dishes: [
+        ['Bisi bele bath with boondi', '1 plate: hot bisi bele bath, ghee, crunchy boondi, papad', 75, true, 10, ['lunch', 'dinner'], 'img/dish-bisi-bele-bath.jpg', null, null, { ...sp, extras: [{ name: 'Extra boondi', price: 10 }] }],
+        ['Ragi mudde with bassaru', '1 plate: 2 ragi mudde, bassaru, greens palya', 80, true, 8, ['lunch'], 'img/dish-ragi-mudde.jpg', null, null, { spice: true }],
+        ['Chitranna with coconut chutney', '1 plate: lemon chitranna, peanut crunch, chutney', 65, true, 8, ['dinner'], 'img/dish-chitranna.jpg', null, null, { lessOil: true }]
+      ]
+    });
+    K({
+      key: 'savitha', first: 'Savitha', title: 'Savitha aunty', kname: "Savitha's Kitchen", phone: '9000000108', bg: '#6B8E3A', face: 'img/cook-savitha.jpg', years: 15, cuisines: ['Kannadiga', 'Tamil'], veg: 'both', fssai: '21223029000412',
+      addr: { flat: '41, 4th Block, 7th Cross', landmark: 'Near Sony World Signal', area: 'Koramangala', city: 'Bengaluru', lat: 12.9368, lng: 77.6261 }, cutoffs: lunchSame,
+      slots: [['lunch', '13:00', '14:00'], ['dinner', '20:00', '21:00']],
+      dishes: [
+        ['Mysore style veg oota', '1 plate: rice, sambar, rasam, palya, curd, papad', 105, true, 10, ['lunch', 'dinner'], 'img/dish-mysore-oota.jpg', null, null, { ...sp, extras: [{ name: 'Extra papad', price: 5 }] }],
+        ['Nati koli saaru with ragi mudde', '1 plate: country chicken saaru, 2 ragi mudde, rice', 130, false, 6, ['lunch', 'dinner'], 'img/dish-nati-koli.jpg', null, null, { spice: true }]
+      ]
+    });
+
+    // Waiting in Admin Review Queue
+    K({
+      key: 'kavitha', first: 'Kavitha', title: 'Kavitha didi', kname: "Kavitha's Tiffin", phone: '9000000106', bg: '#6B8E3A', face: 'img/cook-kavitha.jpg', years: 4, cuisines: ['Tamil', 'Kannadiga'], veg: 'veg', fssai: '22419066000111', status: 'in_review', submitted: now - 3 * HOUR,
+      addr: { flat: '21, Lakshmi Nagar', landmark: 'Near Porur junction', area: 'Porur', city: 'Chennai', lat: 13.0359, lng: 80.1589 }, cutoffs: lunchPrev, slots: [], dishes: []
+    });
+    K({
+      key: 'ramesh', first: 'Ramesh', title: 'Ramesh uncle', kname: "Ramesh's Tiffin Centre", phone: '9000000107', bg: '#F7B127', face: 'img/cook-ramesh.jpg', years: 9, cuisines: ['Kannadiga'], veg: 'veg', fssai: '21223077001234', status: 'in_review', submitted: now - 26 * HOUR,
+      addr: { flat: '14, 27th Main, Sector 1', landmark: 'Near BDA Complex', area: 'HSR Layout', city: 'Bengaluru', lat: 12.9122, lng: 77.6446 }, cutoffs: lunchPrev, slots: [], dishes: []
+    });
 
     // past pilot activity so dashboards have something to show; cleared from Admin > Settings
     const names = ['Arjun', 'Priya', 'Karthik', 'Sneha', 'Rahul', 'Divya', 'Vikram', 'Ananya', 'Rohit'];
-    const custs = names.map((n, i) => { const u = { id: 'U-c' + i, phone: '98' + String(40000000 + i * 1371).slice(0, 8), name: n, roles: ['customer'], homeState: ['Tamil Nadu', 'Maharashtra', 'Kerala', 'Punjab'][i % 4], createdAt: now - 6 * DAY, demo: true }; s.users.push(u); return u; });
+    const custs = names.map((n, i) => { const u = { id: 'U-c' + i, phone: '98' + String(40000000 + i * 1371).slice(0, 8), name: n, roles: ['customer'], homeState: ['Tamil Nadu', 'Maharashtra', 'Karnataka'][i % 3], createdAt: now - 6 * DAY, demo: true }; s.users.push(u); return u; });
     const live = s.kitchens.filter(k => k.status === 'live');
     let n = 0;
     for (let back = 5; back >= 1; back--) {
       const dk = addDays(today, -back);
       custs.forEach((c, ci) => {
         if ((ci + back) % 4 === 0) return;
-        const k = live.filter(k => (ci < 6 ? k.address.city === 'Chennai' : k.address.city === 'Pune'))[(ci + back) % (ci < 6 ? 3 : 2)];
+        const targetCity = ci < 3 ? 'Chennai' : ci < 6 ? 'Pune' : 'Bengaluru';
+        const cityPool = live.filter(k => k.address.city === targetCity);
+        const k = cityPool[(ci + back) % cityPool.length];
         const dish = s.dishes.find(d => d.cookId === k.id && d.meals.includes('lunch')) || s.dishes.find(d => d.cookId === k.id);
         const slot = k.slots.find(x => x.meal === 'lunch') || k.slots[0];
         const paidAt = atTime(addDays(dk, -1), '19:' + pad(10 + rand(40)));
@@ -182,10 +231,11 @@
         s.orders.push(o); n++;
         ['menu_viewed', 'plate_added', 'payment_succeeded', 'order_accepted', 'order_collected'].forEach((e, j) => s.events.push({ name: e, userId: c.id, role: 'customer', city: k.address.city, at: paidAt - (5 - j) * MIN, data: { cook: k.id } }));
       });
-      for (let i = 0; i < 9; i++) s.events.push({ name: 'menu_viewed', userId: 'U-anon' + back + i, role: 'customer', city: 'Chennai', at: atTime(dk, '18:00') - i * MIN, data: {} });
+      for (let i = 0; i < 6; i++) s.events.push({ name: 'menu_viewed', userId: 'U-anon' + back + i, role: 'customer', city: ['Chennai', 'Pune', 'Bengaluru'][i % 3], at: atTime(dk, '18:00') - i * MIN, data: {} });
     }
     s.payouts.push({ id: 'P-1', cookId: 'K-lakshmi', amount: 420, utr: 'UTR4419823301', paidAt: now - 2 * DAY, by: 'Admin One' });
-    s.waitlist.push({ phone: '9876500011', city: 'Bengaluru', at: now - 2 * DAY });
+    s.payouts.push({ id: 'P-2', cookId: 'K-sunita', amount: 330, utr: 'UTR4419823389', paidAt: now - 1 * DAY, by: 'Admin One' });
+    s.waitlist.push({ phone: '9876500011', city: 'Mumbai', at: now - 2 * DAY });
     return s;
   }
 
@@ -214,7 +264,7 @@
     const realNow = opts.now || (() => Date.now());
     const P = opts.providers || {};
     let S = null;
-    const st = () => { S = opts.load() || null; if (!S || S.v !== 3) { S = seed(realNow(), opts.demo !== false); opts.save(S); } return S; };
+    const st = () => { S = opts.load() || null; if (!S || S.v !== 5) { S = seed(realNow(), opts.demo !== false); opts.save(S); } return S; };
     const now = () => realNow() + ((S && S.settings.clockOffset) || 0);
     const emit = (to, evt) => opts.emit && opts.emit(Object.assign({ to }, evt));
     const fail = (status, msg) => { const e = new Error(msg); e.status = status; throw e; };
@@ -276,9 +326,9 @@
     function pubKitchen(k, loc, dk, meal, u, full) {
       const st = stats(k), ds = dk ? dishesFor(k, dk, meal) : [];
       const out = {
-        id: k.id, kitchenName: k.kitchenName, cook: k.title || k.firstName, firstName: k.firstName, face: k.facePhoto, years: k.years || null,
+        id: k.id, kitchenName: k.kitchenName, cook: k.title || k.firstName, firstName: k.firstName, face: k.facePhoto || 'img/cook-lakshmi.jpg', years: k.years || null,
         area: k.address.area, city: k.address.city, distanceKm: km(loc, k.address), cuisines: k.cuisines, cuisine: cuisineLabel(k, u), vegOnly: k.vegType === 'veg',
-        stats: st, fssai: true, hero: (ds.find(d => d.photo) || S.dishes.find(d => d.cookId === k.id && d.photo) || {}).photo || k.kitchenPhoto,
+        stats: st, fssai: true, hero: (ds.find(d => d.photo) || S.dishes.find(d => d.cookId === k.id && d.photo) || {}).photo || k.kitchenPhoto || 'img/dish-rasam-rice.jpg',
         paused: !!k.pausedUntil || k.status === 'paused', fav: !!(u && (S.favs[u.id] || []).includes(k.id))
       };
       if (dk) {
@@ -291,9 +341,11 @@
         if (k.kitchenPhoto) out.photos.push(k.kitchenPhoto);
         out.slots = slotKeys().map(([d, m]) => {
           const state = slotState(k, d, m);
-          return { key: d + '|' + m, date: d, meal: m, label: slotLabel(d, m), state, cutoff: cutoffTs(k, d, m),
+          return {
+            key: d + '|' + m, date: d, meal: m, label: slotLabel(d, m), state, cutoff: cutoffTs(k, d, m),
             pickups: k.slots.filter(x => x.meal === m && atTime(d, x.start) > now()).map(x => ({ id: x.id, start: x.start, end: x.end, label: fmtSlot(x.start, x.end) })),
-            dishes: dishesFor(k, d, m).map(dd => ({ id: dd.id, name: dd.name, desc: dd.desc, price: dd.price, veg: dd.veg, photo: dd.photo, left: dd.left, options: dd.options || {} })) };
+            dishes: dishesFor(k, d, m).map(dd => ({ id: dd.id, name: dd.name, desc: dd.desc, price: dd.price, veg: dd.veg, photo: dd.photo || 'img/dish-rasam-rice.jpg', left: dd.left, options: dd.options || {} }))
+          };
         }).filter(x => x.state === 'open' || x.state === 'soldout');
       }
       return out;
@@ -322,16 +374,20 @@
         code: ['ready', 'collected'].includes(o.status) ? o.code : null, createdAt: o.createdAt, paidAt: o.paidAt, arrivedAt: o.arrivedAt || null, feedback: o.feedback || null,
         canCancel: ['waiting', 'confirmed'].includes(o.status) && t < cut, cutoff: cut, refunded: o.refunds.reduce((a, r) => a + r.amount, 0),
         declineReason: o.declineReason === 'Sold out' ? 'Sold out' : null, distanceKm: o.distanceKm,
-        kitchen: { id: k.id, name: k.kitchenName, cook: k.title || k.firstName, face: k.facePhoto, area: k.address.area, city: k.address.city,
-          address: revealed ? [k.address.flat, k.address.landmark, k.address.area].filter(Boolean).join(', ') : null, lat: revealed ? k.address.lat : null, lng: revealed ? k.address.lng : null, phone: revealed ? k.contactPhone : null }
+        kitchen: {
+          id: k.id, name: k.kitchenName, cook: k.title || k.firstName, face: k.facePhoto, area: k.address.area, city: k.address.city,
+          address: revealed ? [k.address.flat, k.address.landmark, k.address.area].filter(Boolean).join(', ') : null, lat: revealed ? k.address.lat : null, lng: revealed ? k.address.lng : null, phone: revealed ? k.contactPhone : null
+        }
       };
     }
     function cookView(o) {
       const c = user(o.customerId);
-      return { id: o.id, short: o.id.slice(-4), customerName: o.customerName, customerPhone: ['confirmed', 'cooking', 'ready'].includes(o.status) && c ? c.phone : null,
+      return {
+        id: o.id, short: o.id.slice(-4), customerName: o.customerName, customerPhone: ['confirmed', 'cooking', 'ready'].includes(o.status) && c ? c.phone : null,
         firstOrder: !S.orders.some(x => x.id !== o.id && x.customerId === o.customerId && x.cookId === o.cookId && PAID_STATES.includes(x.status) && x.createdAt < o.createdAt),
         items: o.items, total: o.total, date: o.date, meal: o.meal, slot: o.slot, slotLabel: fmtSlot(o.slot.start, o.slot.end), status: o.status, acceptBy: o.acceptBy,
-        arrivedAt: o.arrivedAt || null, codeTries: o.codeTries, paidAt: o.paidAt, declineReason: o.declineReason || null, cooked: !!o.cooked, feedback: o.feedback || null };
+        arrivedAt: o.arrivedAt || null, codeTries: o.codeTries, paidAt: o.paidAt, declineReason: o.declineReason || null, cooked: !!o.cooked, feedback: o.feedback || null
+      };
     }
     function flag(o, type) { if (!o.issues.some(i => i.type === type)) { o.issues.push({ type, at: now(), resolved: false }); } }
     function slotEndTs(o) { return atTime(o.date, o.slot.end); }
@@ -410,7 +466,7 @@
     const on = (m, p, fn) => R.push({ m, re: new RegExp('^' + p.replace(/:(\w+)/g, '([^/]+)') + '$'), keys: (p.match(/:(\w+)/g) || []).map(x => x.slice(1)), fn });
 
     on('GET', '/ping', () => ({ ok: true, mode: opts.mode || 'local', now: now(), payments: P.createPayment ? 'razorpay' : 'sim' }));
-    on('GET', '/meta', () => ({ now: now(), today: dateKey(now()), cities: S.cities, localities: LOCALITIES, stateCuisine: STATE_CUISINE, devOtp: S.settings.devOtp, payments: P.createPayment ? 'razorpay' : 'sim', rzpKey: P.rzpKey || null }));
+    on('GET', '/meta', () => ({ now: now(), today: dateKey(now()), states: STATES, cities: S.cities, localities: LOCALITIES, stateCuisine: STATE_CUISINE, templates: S.settings.templates, devOtp: S.settings.devOtp, payments: P.createPayment ? 'razorpay' : 'sim', rzpKey: P.rzpKey || null }));
 
     on('POST', '/auth/otp', (c, b) => {
       const phone = cleanPhone(b.phone); if (phone.length !== 10) fail(400, 'Enter a 10-digit mobile number.');
@@ -421,7 +477,7 @@
       const code = String(100000 + rand(900000));
       S.otps[phone] = { code, sentAt: now(), expires: now() + 5 * MIN, tries: 0, sends: ((o && o.sends) || 0) + 1 };
       const text = `${code} is your Homie code. It expires in 5 minutes. Do not share it.`;
-      if (P.sms) Promise.resolve(P.sms(phone, text)).catch(() => {});
+      if (P.sms) Promise.resolve(P.sms(phone, text)).catch(() => { });
       S.outbox.unshift({ at: now(), to: phone, channel: 'SMS', text: 'OTP sent (code hidden)', status: P.sms ? 'sent' : 'logged (no provider)' });
       return { sent: true, devCode: S.settings.devOtp ? code : undefined, resendIn: 30 };
     });
@@ -431,7 +487,7 @@
       if (o.lockedUntil && o.lockedUntil > now()) fail(429, 'Too many tries. Please wait 10 minutes and try again.');
       if (now() > o.expires) {
         const code = String(100000 + rand(900000)); Object.assign(o, { code, sentAt: now(), expires: now() + 5 * MIN, tries: 0 });
-        if (P.sms) Promise.resolve(P.sms(phone, `${code} is your Homie code.`)).catch(() => {});
+        if (P.sms) Promise.resolve(P.sms(phone, `${code} is your Homie code.`)).catch(() => { });
         const e = new Error("That code has expired. We've sent you a new one."); e.status = 400; e.data = { devCode: S.settings.devOtp ? code : undefined }; throw e;
       }
       if (String(b.code) !== o.code) { o.tries++; if (o.tries >= 5) { o.lockedUntil = now() + 10 * MIN; fail(429, 'Too many tries. Please wait 10 minutes and try again.'); } fail(400, "That code didn't match. Try again."); }
@@ -486,7 +542,14 @@
       const kitchens = sel ? inCity.map(k => pubKitchen(k, loc, sel.date, sel.meal, u)).filter(k => k.state === 'open' || k.state === 'soldout')
         .sort((a, b) => (a.state === 'soldout') - (b.state === 'soldout') || (a.distanceKm ?? 999) - (b.distanceKm ?? 999)) : [];
       const next = slots.find(x => x.open);
-      return { city, live: true, slots: slots.filter(x => x.open), selected: sel && sel.key, next: next ? next.label : null, kitchens, homeCuisine: u && u.homeState ? STATE_CUISINE[u.homeState] || null : (q.home ? STATE_CUISINE[q.home] || null : null) };
+      const hr = new Date(now()).getHours();
+      const todayKey = dateKey(now());
+      const todayLunchOpen = slots.some(x => x.date === todayKey && x.meal === 'lunch' && x.open);
+      const todayDinnerOpen = slots.some(x => x.date === todayKey && x.meal === 'dinner' && x.open);
+      let mealHint = null;
+      if (hr >= 5 && hr < 15 && !todayLunchOpen && sel && sel.meal === 'dinner') mealHint = "Today's lunch orders closed · showing dinner";
+      else if (hr >= 15 && hr < 22 && !todayDinnerOpen && sel && sel.date !== todayKey) mealHint = "Tonight's dinner orders closed · showing tomorrow's lunch";
+      return { city, live: true, slots: slots.filter(x => x.open), selected: sel && sel.key, mealHint, next: next ? next.label : null, kitchens, homeCuisine: u && u.homeState ? STATE_CUISINE[u.homeState] || null : (q.home ? STATE_CUISINE[q.home] || null : null) };
     });
     on('GET', '/kitchens/:id', (c, b, q, p) => {
       const k = kitchen(p.id); if (!k || !['live', 'paused'].includes(k.status)) fail(404, 'We couldn\'t load this. Try again.');
@@ -513,10 +576,13 @@
       const slot = k.slots.find(x => x.id === b.slotId && x.meal === meal) || fail(400, 'Choose a pickup time.');
       if (atTime(dk, slot.start) <= now()) fail(400, 'Choose a later pickup time.');
       const avail = dishesFor(k, dk, meal);
+      const qtyByDish = {};
       const items = (b.items || []).map(i => {
         const d = avail.find(x => x.id === i.dishId) || fail(409, 'Sorry, the last plate just went. Try another kitchen.');
         const qty = Math.max(1, Math.min(3, i.qty | 0));
-        if (d.left < qty) fail(409, 'Sorry, the last plate just went. Try another kitchen.');
+        qtyByDish[d.id] = (qtyByDish[d.id] || 0) + qty;
+        if (qtyByDish[d.id] > 3) fail(400, 'You can take up to 3 plates of a dish.');
+        if (d.left < qtyByDish[d.id]) fail(409, 'Sorry, the last plate just went. Try another kitchen.');
         const ex = (i.extras || []).map(e => { const de = ((d.options || {}).extras || []).find(x => x.name === e.name); return de ? { name: de.name, price: de.price, qty: Math.min(5, Math.max(1, e.qty | 0)) } : null; }).filter(Boolean);
         const unit = d.price + ex.reduce((a, e) => a + e.price * e.qty, 0);
         return { dishId: d.id, name: d.name, veg: d.veg, qty, unit, price: unit * qty, choices: (i.choices || []).slice(0, 6).map(String), extras: ex, note: String(i.note || '').slice(0, 80) };
@@ -540,7 +606,9 @@
       const k = kitchen(o.cookId), m = menu(k, o.date);
       o.paidAt = now(); o.payment.ref = o.payment.paymentId || ('UPI' + rand(1e10)); o.payment.app = b.app || 'UPI';
       track('payment_succeeded', u, { amount: o.total, method: b.app || 'upi', cook: k.id, city: k.address.city });
-      const short = o.items.some(i => !m || !m.items[i.dishId] || m.items[i.dishId].left < i.qty);
+      const needByDish = {};
+      o.items.forEach(i => { needByDish[i.dishId] = (needByDish[i.dishId] || 0) + i.qty; });
+      const short = Object.entries(needByDish).some(([dishId, qty]) => !m || !m.items[dishId] || m.items[dishId].left < qty);
       if (short) { o.status = 'declined'; o.declineReason = 'Sold out'; o.repliedAt = now(); refund(o, o.total, 'Sold out before payment completed'); return custView(o); }
       o.items.forEach(i => { m.items[i.dishId].left -= i.qty; }); o.stockTaken = true;
       o.status = 'waiting'; o.acceptBy = now() + S.settings.acceptWindowMin * MIN;
@@ -628,6 +696,7 @@
       if (b.address) { k.address = Object.assign(k.address, b.address); if (k.address.lat != null && !b.address.city) k.address.city = cityFor(k.address) || k.address.city; }
       ['fssaiPhoto', 'facePhoto', 'kitchenPhoto'].forEach(x => { if (b[x] !== undefined) k[x] = store(b[x]); });
       if (b.slots) k.slots = b.slots.filter(x => x.start && x.end && x.start < x.end).map((x, i) => ({ id: x.id || k.id + '-s' + Date.now().toString(36) + i, meal: x.meal, start: x.start, end: x.end }));
+      if (b.reopen && k.status === 'rejected') k.status = 'draft';
       if (b.firstName) u.name = b.firstName;
       if (b.lang) u.lang = b.lang;
       return cookSelf(k);
@@ -689,8 +758,10 @@
       const list = S.orders.filter(o => o.cookId === k.id && o.date === dk && PAID_STATES.concat(['declined', 'expired', 'cancelled']).includes(o.status)).sort((a, b) => a.paidAt - b.paidAt).map(cookView);
       const plates = list.filter(o => !['declined', 'expired', 'cancelled'].includes(o.status)).reduce((a, o) => a + o.items.reduce((b, i) => b + i.qty, 0), 0);
       const pendingAll = S.orders.filter(o => o.cookId === k.id && o.status === 'waiting').map(cookView);
-      return { date: dk, label: dayLabel(dk, now()), orders: list, plates, needReply: pendingAll, now: now(),
-        cutoffs: { lunch: cutoffTs(k, dk, 'lunch'), dinner: cutoffTs(k, dk, 'dinner') } };
+      return {
+        date: dk, label: dayLabel(dk, now()), orders: list, plates, needReply: pendingAll, now: now(),
+        cutoffs: { lunch: cutoffTs(k, dk, 'lunch'), dinner: cutoffTs(k, dk, 'dinner') }
+      };
     });
     const cookOrder = (c, id) => { const [u, k] = myKitchen(c); const o = order(id); if (o.cookId !== k.id) fail(403, 'Not your order'); return [u, k, o]; };
     on('POST', '/cook/orders/:id/accept', (c, b, q, p) => {
@@ -743,8 +814,10 @@
     on('GET', '/cook/menu', (c, b, q) => {
       const [, k] = myKitchen(c); const dk = q.date || dateKey(now()); const m = menu(k, dk);
       const prevKey = Object.keys(S.menus).filter(x => x.startsWith(k.id + '|') && x.split('|')[1] < dk).sort().pop();
-      return { date: dk, label: dayLabel(dk, now()), published: !!m, canCopy: !!prevKey,
-        dishes: S.dishes.filter(d => d.cookId === k.id && d.active).map(d => Object.assign({}, d, m && m.items[d.id] ? { on: m.items[d.id].on, left: m.items[d.id].left } : { on: false, left: d.capacity })) };
+      return {
+        date: dk, label: dayLabel(dk, now()), published: !!m, canCopy: !!prevKey,
+        dishes: S.dishes.filter(d => d.cookId === k.id && d.active).map(d => Object.assign({}, d, m && m.items[d.id] ? { on: m.items[d.id].on, left: m.items[d.id].left } : { on: false, left: d.capacity }))
+      };
     });
     on('POST', '/cook/menu/publish', (c, b) => {
       const [, k] = myKitchen(c); const dk = b.date || dateKey(now());
@@ -777,8 +850,10 @@
       const bal = balance(k);
       const rated = done.filter(o => o.feedback), tags = {};
       rated.forEach(o => o.feedback.tags.forEach(x => { tags[x] = (tags[x] || 0) + 1; }));
-      return { week: week.reduce((a, o) => a + net(o), 0), weekPlates: week.reduce((a, o) => a + o.items.reduce((b, i) => b + i.qty, 0), 0), days: Object.values(byDay).sort((a, b) => b.date < a.date ? -1 : 1).slice(0, 14),
-        onTheWay: bal, paid: S.payouts.filter(p => p.cookId === k.id).sort((a, b) => b.paidAt - a.paidAt), homePct: stats(k).homePct, rated: rated.length, tags: Object.entries(tags).sort((a, b) => b[1] - a[1]).slice(0, 4) };
+      return {
+        week: week.reduce((a, o) => a + net(o), 0), weekPlates: week.reduce((a, o) => a + o.items.reduce((b, i) => b + i.qty, 0), 0), days: Object.values(byDay).sort((a, b) => b.date < a.date ? -1 : 1).slice(0, 14),
+        onTheWay: bal, paid: S.payouts.filter(p => p.cookId === k.id).sort((a, b) => b.paidAt - a.paidAt), homePct: stats(k).homePct, rated: rated.length, tags: Object.entries(tags).sort((a, b) => b[1] - a[1]).slice(0, 4)
+      };
     });
     function balance(k) {
       const done = S.orders.filter(o => o.cookId === k.id && ['collected', 'missed'].includes(o.status));
@@ -799,11 +874,13 @@
       apps.forEach(k => attention.push({ at: k.submittedAt, kind: 'application', id: k.id, text: `${k.kitchenName}: application waiting ${Math.floor((t - k.submittedAt) / HOUR)} h`, red: t - k.submittedAt > DAY }));
       waiting.forEach(o => attention.push({ at: o.paidAt, kind: 'order', id: o.id, text: `${kitchen(o.cookId).kitchenName}: order ${o.id.slice(-4)} waiting for cook ${Math.floor((t - o.paidAt) / MIN)} min`, red: t - o.paidAt > 10 * MIN }));
       issues.forEach(o => o.issues.filter(i => !i.resolved).forEach(i => attention.push({ at: i.at, kind: 'order', id: o.id, text: `${o.id.slice(-4)}: ${i.type}`, red: true })));
-      return { now: t, tiles: { applications: apps.length, ordersToday: S.orders.filter(o => o.date === today && PAID_STATES.includes(o.status)).length, waiting: waiting.length, issues: issues.length, live: S.kitchens.filter(k => k.status === 'live' && k.isOpen && !k.pausedUntil).length },
+      return {
+        now: t, tiles: { applications: apps.length, ordersToday: S.orders.filter(o => o.date === today && PAID_STATES.includes(o.status)).length, waiting: waiting.length, issues: issues.length, live: S.kitchens.filter(k => k.status === 'live' && k.isOpen && !k.pausedUntil).length },
         red: { applications: apps.some(k => t - k.submittedAt > DAY), waiting: waiting.some(o => t - o.paidAt > 10 * MIN), issues: issues.length > 0 },
-        attention: attention.sort((a, b) => a.at - b.at).slice(0, 5) };
+        attention: attention.sort((a, b) => a.at - b.at).slice(0, 5)
+      };
     });
-    on('GET', '/admin/applications', c => { A(c); return S.kitchens.filter(k => k.status === 'in_review').sort((a, b) => a.submittedAt - b.submittedAt).map(k => ({ id: k.id, kitchenName: k.kitchenName, cook: k.title || k.firstName, area: k.address.area, city: k.address.city, submittedAt: k.submittedAt, ageH: Math.floor((now() - k.submittedAt) / HOUR) })); });
+    on('GET', '/admin/applications', c => { A(c); return S.kitchens.filter(k => k.status === 'in_review').sort((a, b) => a.submittedAt - b.submittedAt).map(k => ({ id: k.id, kitchenName: k.kitchenName, cook: k.title || k.firstName, face: k.facePhoto || 'img/cook-lakshmi.jpg', area: k.address.area, city: k.address.city, submittedAt: k.submittedAt, ageH: Math.floor((now() - k.submittedAt) / HOUR) })); });
     on('GET', '/admin/applications/:id', (c, b, q, p) => { A(c); const k = kitchen(p.id) || fail(404, 'Not found'); return Object.assign(clone(k), { phone: user(k.userId).phone, fullAddress: fullAddress(k.address), history: S.audit.filter(a => a.target === k.id) }); });
     on('POST', '/admin/applications/:id/approve', (c, b, q, p) => {
       const a = A(c), k = kitchen(p.id) || fail(404, 'Not found');
@@ -829,8 +906,10 @@
     });
     function adminOrderRow(o) {
       const k = kitchen(o.cookId);
-      return { id: o.id, short: o.id.slice(-4), kitchen: k.kitchenName, customer: o.customerName, dish: o.items.map(i => i.qty + ' × ' + i.name).join(', '), date: o.date, dayLabel: dayLabel(o.date, now()), slot: fmtSlot(o.slot.start, o.slot.end), meal: o.meal,
-        total: o.total, status: o.status, ageMin: Math.floor((now() - (o.paidAt || o.createdAt)) / MIN), issues: o.issues.filter(i => !i.resolved).map(i => i.type), refunded: o.refunds.reduce((a, r) => a + r.amount, 0) };
+      return {
+        id: o.id, short: o.id.slice(-4), kitchen: k.kitchenName, customer: o.customerName, dish: o.items.map(i => i.qty + ' × ' + i.name).join(', '), date: o.date, dayLabel: dayLabel(o.date, now()), slot: fmtSlot(o.slot.start, o.slot.end), meal: o.meal,
+        total: o.total, status: o.status, ageMin: Math.floor((now() - (o.paidAt || o.createdAt)) / MIN), issues: o.issues.filter(i => !i.resolved).map(i => i.type), refunded: o.refunds.reduce((a, r) => a + r.amount, 0)
+      };
     }
     on('GET', '/admin/orders', (c, b, q) => {
       A(c); const tab = q.tab || 'waiting';
@@ -842,9 +921,11 @@
     });
     on('GET', '/admin/orders/:id', (c, b, q, p) => {
       A(c); const o = order(p.id), k = kitchen(o.cookId), cu = user(o.customerId);
-      return Object.assign(adminOrderRow(o), { items: o.items, customerPhone: cu ? cu.phone : '', cook: k.title, cookPhone: k.contactPhone, cookId: k.id, payment: o.payment, refunds: o.refunds, feedback: o.feedback, allIssues: o.issues, distanceKm: o.distanceKm,
+      return Object.assign(adminOrderRow(o), {
+        items: o.items, customerPhone: cu ? cu.phone : '', cook: k.title, cookPhone: k.contactPhone, cookId: k.id, payment: o.payment, refunds: o.refunds, feedback: o.feedback, allIssues: o.issues, distanceKm: o.distanceKm,
         timeline: [['Paid', o.paidAt], ['Cook replied', o.repliedAt], ['Kitchen closed', o.cookingAt || (['cooking', 'ready', 'collected', 'missed'].includes(o.status) ? cutoffTs(k, o.date, o.meal) : null)], ['Cooking', o.cookingAt], ['Ready', o.readyAt], ["I'm here", o.arrivedAt], ['Collected', o.collectedAt], o.cancelledAt && ['Cancelled', o.cancelledAt], o.missedAt && ['Missed pickup', o.missedAt]].filter(Boolean).map(([l, t]) => ({ label: l, at: t || null })),
-        log: S.audit.filter(a => a.target === o.id) });
+        log: S.audit.filter(a => a.target === o.id)
+      });
     });
     on('POST', '/admin/orders/:id/refund', (c, b, q, p) => {
       const a = A(c), o = order(p.id); if (!b.reason) fail(400, 'Pick a reason.');
@@ -874,16 +955,21 @@
         if (comp >= 3) alerts.push(comp + ' complaints this week');
         const miss = (k.misses || []).filter(x => x > wk).length; if (miss >= 2) alerts.push(miss + ' missed replies this week');
         const label = { live: k.isOpen && !k.pausedUntil ? 'Live' : 'Paused', paused: 'Paused', suspended: 'Suspended', in_review: 'In review', approved: 'Approved, setting up', rejected: 'Rejected' }[k.status] || k.status;
-        return { id: k.id, kitchenName: k.kitchenName || '(no name yet)', cook: k.title || k.firstName, area: k.address.area, city: k.address.city, status: k.status, label,
-          ordersWeek: mine.filter(o => PAID_STATES.includes(o.status) && o.paidAt > wk).length, homePct: st.homePct, per10: coll ? Math.round(compAll * 100 / coll) / 10 : 0, alerts };
+        return {
+          id: k.id, kitchenName: k.kitchenName || '(no name yet)', cook: k.title || k.firstName, face: k.facePhoto || 'img/cook-lakshmi.jpg',
+          submittedAt: k.submittedAt || k.createdAt || null, area: k.address.area, city: k.address.city, status: k.status, label,
+          ordersWeek: mine.filter(o => PAID_STATES.includes(o.status) && o.paidAt > wk).length, homePct: st.homePct, per10: coll ? Math.round(compAll * 100 / coll) / 10 : 0, alerts
+        };
       }).sort((a, b) => b.alerts.length - a.alerts.length || a.kitchenName.localeCompare(b.kitchenName));
     });
     on('GET', '/admin/cooks/:id', (c, b, q, p) => {
       A(c); const k = kitchen(p.id) || fail(404, 'Not found'); const mine = S.orders.filter(o => o.cookId === k.id);
-      return Object.assign(clone(k), { phone: user(k.userId).phone, fullAddress: fullAddress(k.address), stats: stats(k), balance: balance(k), dishes: S.dishes.filter(d => d.cookId === k.id && d.active),
+      return Object.assign(clone(k), {
+        phone: user(k.userId).phone, fullAddress: fullAddress(k.address), stats: stats(k), balance: balance(k), dishes: S.dishes.filter(d => d.cookId === k.id && d.active),
         complaints: mine.filter(o => o.feedback && (o.feedback.taste === 'notyet' || o.feedback.tags.length)).slice(-10).reverse().map(o => ({ id: o.id, date: o.date, tags: o.feedback.tags, taste: o.feedback.taste })),
         perf: { orders: mine.filter(o => PAID_STATES.includes(o.status)).length, declined: mine.filter(o => o.status === 'declined').length, expired: mine.filter(o => o.status === 'expired').length, missed: mine.filter(o => o.status === 'missed').length },
-        history: S.audit.filter(a => a.target === k.id) });
+        history: S.audit.filter(a => a.target === k.id)
+      });
     });
     on('POST', '/admin/cooks/:id/status', (c, b, q, p) => {
       const a = A(c), k = kitchen(p.id) || fail(404, 'Not found');
@@ -898,8 +984,10 @@
     });
     on('GET', '/admin/payouts', c => {
       A(c);
-      return { due: S.kitchens.filter(k => balance(k) > 0).map(k => ({ cookId: k.id, kitchen: k.kitchenName, upi: k.upi, amount: balance(k) })),
-        history: S.payouts.slice().sort((a, b) => b.paidAt - a.paidAt).map(p => Object.assign({}, p, { kitchen: (kitchen(p.cookId) || {}).kitchenName })), commissionPct: S.settings.commissionPct };
+      return {
+        due: S.kitchens.filter(k => balance(k) > 0).map(k => ({ cookId: k.id, kitchen: k.kitchenName, upi: k.upi, amount: balance(k) })),
+        history: S.payouts.slice().sort((a, b) => b.paidAt - a.paidAt).map(p => Object.assign({}, p, { kitchen: (kitchen(p.cookId) || {}).kitchenName })), commissionPct: S.settings.commissionPct
+      };
     });
     on('POST', '/admin/payouts', (c, b) => {
       const a = A(c), k = kitchen(b.cookId) || fail(404, 'Not found');
@@ -933,14 +1021,16 @@
       const hist = [0, 0, 0, 0, 0, 0]; dists.forEach(d => hist[Math.min(5, Math.floor(d))]++);
       const onTime = coll.filter(o => o.readyAt && o.readyAt <= atTime(o.date, o.slot.start)).length;
       const avgPrice = coll.length ? Math.round(coll.reduce((a, o) => a + o.total / o.items.reduce((b, i) => b + i.qty, 0), 0) / coll.length) : 0;
-      return { paidCollected: people.size, target: S.settings.pilotTarget,
+      return {
+        paidCollected: people.size, target: S.settings.pilotTarget,
         funnel: [['Menu viewed', ev('menu_viewed')], ['Plate added', ev('plate_added')], ['Paid', paidSet.size], ['Accepted', accSet.size], ['Collected', people.size], ['Rated', ratedSet.size]],
         repeatWeek, repeat7, menuToOrder: viewsPerDay ? Math.round(paidOrders * 100 / viewsPerDay) : 0,
         cooksLiveToday: S.kitchens.filter(k => k.status === 'live' && k.isOpen && !k.pausedUntil && (menu(k, today) || menu(k, addDays(today, 1)))).length,
         onTimePct: coll.length ? Math.round(onTime * 100 / coll.length) : 0, per10: coll.length ? Math.round(complaints * 100 / coll.length) / 10 : 0,
         avgPrice, outsideSpend: S.settings.outsideSpend, homePct: rated.length ? Math.round(rated.filter(o => o.feedback.taste === 'home').length * 100 / rated.length) : 0,
         rightPct: rated.length ? Math.round(rated.filter(o => o.feedback.amount === 'right').length * 100 / rated.length) : 0,
-        tags: Object.entries(tags).sort((a, b) => b[1] - a[1]).slice(0, 5), medianKm: dists.length ? dists[Math.floor(dists.length / 2)] : null, hist, hasDemo: S.orders.some(o => o.demo) };
+        tags: Object.entries(tags).sort((a, b) => b[1] - a[1]).slice(0, 5), medianKm: dists.length ? dists[Math.floor(dists.length / 2)] : null, hist, hasDemo: S.orders.some(o => o.demo)
+      };
     });
     on('GET', '/admin/export', c => {
       A(c);
@@ -949,8 +1039,8 @@
       const rows = S.orders.filter(o => o.status !== 'pending_payment' && o.status !== 'abandoned').map(o => {
         const k = kitchen(o.cookId); const prev = S.orders.filter(x => x.customerId === o.customerId && x.status === 'collected' && x.collectedAt && o.collectedAt && x.collectedAt < o.collectedAt && o.collectedAt - x.collectedAt <= 7 * DAY);
         return [o.id, iso(o.createdAt), o.date, o.meal, fmtSlot(o.slot.start, o.slot.end), k.kitchenName, o.city, o.customerId, o.items.map(i => i.qty + 'x ' + i.name + (i.choices.length ? ' (' + i.choices.join('; ') + ')' : '')).join(' | '), o.items.reduce((a, i) => a + i.qty, 0), o.total, o.status,
-          iso(o.paidAt), iso(o.repliedAt), iso(o.readyAt), iso(o.collectedAt), o.distanceKm ?? '', o.feedback ? o.feedback.taste : '', o.feedback ? o.feedback.amount : '', o.feedback ? o.feedback.tags.join('; ') : '', o.refunds.reduce((a, r) => a + r.amount, 0),
-          S.events.filter(e => e.name === 'menu_viewed' && e.userId === o.customerId).length, prev.length ? 'yes' : 'no'];
+        iso(o.paidAt), iso(o.repliedAt), iso(o.readyAt), iso(o.collectedAt), o.distanceKm ?? '', o.feedback ? o.feedback.taste : '', o.feedback ? o.feedback.amount : '', o.feedback ? o.feedback.tags.join('; ') : '', o.refunds.reduce((a, r) => a + r.amount, 0),
+        S.events.filter(e => e.name === 'menu_viewed' && e.userId === o.customerId).length, prev.length ? 'yes' : 'no'];
       });
       return { csv: [head].concat(rows).map(r => r.map(v => /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : v).join(',')).join('\n') };
     });

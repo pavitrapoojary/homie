@@ -1,0 +1,14 @@
+# Environment variables & secrets
+.env
+.env.*
+!.env.example
+
+# Local database & uploads
+data/db.json
+data/db.json.tmp
+data/uploads/
+
+# Vercel & Node
+.vercel
+node_modules/
+*.log

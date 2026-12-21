@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Homie — Interactive Prototype Walkthrough</title>
+<link rel="icon" href="img/icon-192.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-2@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-2@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/fill/style.css">
+<link rel="stylesheet" href="css/homie.css">
+<style>
+  html, body {
+    margin: 0; padding: 0;
+    height: 100dvh; width: 100vw;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 12% 10%, rgba(255, 224, 158, .48) 0%, rgba(255, 251, 244, 0) 38%),
+      radial-gradient(circle at 88% 85%, rgba(196, 240, 214, .5) 0%, rgba(255, 251, 244, 0) 40%),
+      radial-gradient(circle at 52% 48%, rgba(255, 228, 236, .35) 0%, rgba(255, 251, 244, 0) 42%),
+      var(--cream);
+    display: flex; flex-direction: column;
+  }
+
+  /* Compact top bar (48px) */
+  .dbar {
+    flex: 0 0 auto;
+    background: var(--cream);
+    border-bottom: 1px solid var(--line);
+    padding: 6px 16px 0;
+    z-index: 40;
+  }
+  .dtop {
+    max-width: 1520px; margin: 0 auto;
+    display: flex; align-items: center; gap: 10px;
+    min-height: 40px;
+  }
+  .dbrand { display: inline-flex; align-items: center; gap: 7px; text-decoration: none; flex-shrink: 0; }
+  .dbrand img { width: 74px; display: block; }
+  .dbrand .tag {
+    font: 700 11px/14px var(--ff-body);
+    background: var(--butter); color: var(--green);
+    padding: 2px 8px; border-radius: 999px;
+  }
+  .scenarios { display: flex; gap: 5px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .scenarios::-webkit-scrollbar { display: none; }
+  .scenarios .chip {
+    height: 30px; padding: 0 11px; font-size: 12px; white-space: nowrap;
+  }
+  .dctrl { display: flex; align-items: center; gap: 6px; margin-left: auto; flex-shrink: 0; }
+  .dctrl .caption { white-space: nowrap; font-weight: 600; color: var(--ink); font-size: 12px; margin-right: 2px; }
+  .dctrl .btn {
+    height: 32px; min-height: 32px; width: auto; padding: 0 12px;
+    font-size: 13px; border-radius: 10px; white-space: nowrap;
+  }
+  .dctrl .btn.accent { padding: 0 16px; box-shadow: 0 2px 8px rgba(247, 177, 39, .35); }
+  .dprog { height: 3px; background: var(--line); margin: 5px -16px 0; overflow: hidden; }
+  .dprog > i { display: block; height: 100%; background: var(--sun); transition: width .4s var(--ease); }
+
+  /* Fixed-height WalkMe guide strip (zero layout shift!) */
+  .walkme-wrap {
+    flex: 0 0 auto;
+    padding: 8px 16px 4px;
+    max-width: 1520px; width: 100%; margin: 0 auto;
+  }
+  .walkme {
+    height: 62px;
+    background: var(--white);
+    border: 1.5px solid var(--green);
+    border-radius: 14px;
+    box-shadow: 0 3px 12px rgba(59, 83, 33, .08);
+    padding: 0 14px;
+    display: flex; align-items: center; gap: 12px;
+    overflow: hidden;
+  }
+  .walkme .num {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: var(--green); color: var(--cream);
+    font: 700 16px/34px var(--ff-head); text-align: center;
+    flex-shrink: 0; transition: transform .25s var(--ease);
+  }
+  .walkme.bump .num { transform: scale(1.12); }
+  .walkme .info { flex: 1; min-width: 0; }
+  .walkme .row1 { display: flex; align-items: center; gap: 8px; white-space: nowrap; overflow: hidden; }
+  .walkme h2 {
+    font: 700 16px/20px var(--ff-head); color: var(--green); margin: 0;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .walkme p {
+    margin: 2px 0 0; font-size: 13px; line-height: 17px; color: var(--ink);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .role-badge {
+    font: 700 11px/14px var(--ff-body); padding: 2px 8px; border-radius: 999px;
+    flex-shrink: 0; display: inline-flex; align-items: center; gap: 3px;
+  }
+  .role-badge.cook { background: var(--tint-green); color: var(--green); }
+  .role-badge.customer { background: var(--tint-pink); color: var(--berry); }
+  .role-badge.admin { background: var(--butter); color: var(--ink); }
+  .role-badge.all { background: var(--sun); color: var(--ink); }
+
+  .dots-col { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
+  .step-dots { display: flex; gap: 3px; align-items: center; }
+  .sdot {
+    width: 10px; height: 5px; border-radius: 5px; background: var(--line);
+    border: 0; padding: 0; cursor: pointer; transition: all .25s var(--ease);
+  }
+  .sdot.done { background: var(--leaf); }
+  .sdot.on { width: 22px; background: var(--green); }
+  .hint-key { font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+  /* Viewport-locked 3-phone stage (ALL 3 fully visible with ZERO scrolling!) */
+  .stage-wrap {
+    flex: 1; min-height: 0;
+    display: flex; align-items: center; justify-content: center;
+    padding: 4px 16px 8px;
+    overflow: hidden;
+  }
+  .stage {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    gap: clamp(14px, 2.4vw, 36px);
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+  }
+  .pcol {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    height: 100%;
+    transition: opacity .35s var(--ease), filter .35s var(--ease);
+  }
+  .pcol.dim { opacity: .76; }
+  .pcol.focus { opacity: 1; }
+
+  /* Fixed-size slot matching the scaled phone bezel */
+  .phone-slot {
+    position: relative;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .phead {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; width: 100%; margin-bottom: 5px; padding: 0 2px;
+    flex-shrink: 0;
+  }
+  .phead .title {
+    display: flex; align-items: center; gap: 5px;
+    font: 700 14px/18px var(--ff-head); color: var(--green);
+    white-space: nowrap;
+  }
+  .phead .meta { display: flex; align-items: center; gap: 5px; }
+  .phead .who {
+    font: 600 11px/14px var(--ff-body); color: var(--muted);
+    background: var(--white); border: 1px solid var(--line);
+    padding: 2px 7px; border-radius: 999px; white-space: nowrap;
+  }
+  .upd-pill {
+    font: 700 10px/12px var(--ff-body);
+    padding: 2px 6px; border-radius: 999px;
+    background: var(--sun); color: var(--ink);
+    opacity: 0; transform: scale(.85);
+    transition: opacity .25s var(--ease), transform .25s var(--ease);
+    white-space: nowrap;
+  }
+  .upd-pill.show { opacity: 1; transform: scale(1); }
+
+  /* Scaled native 390x780 mobile frame */
+  .bezel {
+    width: 390px; height: 780px;
+    flex: 0 0 390px;
+    border: 10px solid #2A2A1C;
+    border-radius: 38px;
+    overflow: hidden;
+    background: var(--cream);
+    box-shadow: 0 10px 28px rgba(42, 42, 28, .15);
+    position: relative;
+    transform-origin: center center;
+    transition: box-shadow .35s var(--ease), border-color .35s var(--ease);
+  }
+  .pcol.focus .bezel {
+    border-color: var(--green);
+    box-shadow: 0 0 0 5px rgba(247, 177, 39, .7), 0 14px 36px rgba(59, 83, 33, .22);
+  }
+  .notch {
+    position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+    width: 104px; height: 14px; background: #2A2A1C;
+    border-radius: 0 0 12px 12px; z-index: 6; pointer-events: none;
+    transition: background .3s;
+  }
+  .pcol.focus .notch { background: var(--green); }
+  .bezel iframe {
+    width: 100%; height: 100%; border: 0; display: block; background: var(--cream);
+  }
+
+  .pnote {
+    margin-top: 5px;
+    width: 100%;
+    height: 26px;
+    background: var(--butter-soft);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0 9px;
+    font-size: 11.5px; line-height: 24px; color: var(--ink);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    text-align: center;
+    transition: background .3s, border-color .3s;
+    flex-shrink: 0;
+  }
+  .pcol.focus .pnote {
+    background: var(--butter);
+    border-color: var(--green);
+    font-weight: 600;
+  }
+
+  /* Soft loading overlay */
+  .loading-ov {
+    position: fixed; inset: 0; z-index: 100;
+    background: rgba(253, 249, 231, .94);
+    display: grid; place-items: center; text-align: center;
+    transition: opacity .25s ease;
+  }
+  .loading-ov.hidden { opacity: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+
+<div class="loading-ov" id="loader">
+  <div>
+    <img src="img/logo-sm.png" alt="homie" style="width:140px;margin:0 auto">
+    <h2 class="mt12">Preparing your 3 demo phones…</h2>
+    <p class="body mt4" id="loadmsg">Logging in Cook, Customer and Admin</p>
+  </div>
+</div>
+
+<header class="dbar">
+  <div class="dtop">
+    <a class="dbrand" href="index.html" title="Back to home">
+      <img src="img/logo-sm.png" alt="homie">
+      <span class="tag">Demo</span>
+    </a>
+    <div class="scenarios" id="scenarios" role="tablist" aria-label="Demo scenarios">
+      <button class="chip on" data-sc="happy">Happy Path</button>
+      <button class="chip" data-sc="decline">Order Declined &amp; Refund</button>
+      <button class="chip" data-sc="reject">FSSAI Reject &amp; Resubmit</button>
+    </div>
+    <div class="dctrl">
+      <span class="caption" id="counter">1 / 18</span>
+      <button class="btn secondary" id="btnReset" title="Reset demo"><i class="ph ph-arrow-counter-clockwise"></i> Reset</button>
+      <a class="btn secondary" href="playground.html?role=customer" title="Single-persona playgrounds" style="text-decoration:none"><i class="ph ph-flask"></i> Playgrounds</a>
+      <button class="btn secondary" id="btnPrev" disabled><i class="ph ph-arrow-left"></i> Back</button>
+      <button class="btn accent" id="btnNext">Next <i class="ph ph-arrow-right"></i></button>
+    </div>
+  </div>
+  <div class="dprog"><i id="prog" style="width:5%"></i></div>
+</header>
+
+<div class="walkme-wrap">
+  <section class="walkme" id="walkme" aria-live="polite">
+    <div class="num" id="wNum">1</div>
+    <div class="info">
+      <div class="row1">
+        <span class="role-badge all" id="wRole">All 3</span>
+        <h2 id="wTitle">All 3 apps logged in &amp; ready</h2>
+      </div>
+      <p id="wDesc">Press Next (or →) to step through one clear action at a time with live spotlights on the phones.</p>
+    </div>
+    <div class="dots-col">
+      <div class="step-dots" id="dots"></div>
+      <span class="hint-key">← / → arrow keys · click any dot to jump</span>
+    </div>
+  </section>
+</div>
+
+<main class="stage-wrap" id="stageWrap">
+  <div class="stage" id="stage">
+    <!-- Phone 1: Cook -->
+    <div class="pcol" id="col-cook">
+      <div class="phead">
+        <div class="title"><i class="ph-fill ph-storefront"></i> Cook</div>
+        <div class="meta"><span class="upd-pill" id="upd-cook">Updated</span><span class="who">Anjali didi</span></div>
+      </div>
+      <div class="phone-slot" id="slot-cook">
+        <div class="bezel" id="bez-cook"><div class="notch"></div><iframe id="f-cook" title="Cook app" allow="geolocation; camera; clipboard-write"></iframe></div>
+      </div>
+      <div class="pnote" id="note-cook">Ready to onboard</div>
+    </div>
+
+    <!-- Phone 2: Customer -->
+    <div class="pcol" id="col-customer">
+      <div class="phead">
+        <div class="title"><i class="ph-fill ph-fork-knife"></i> Customer</div>
+        <div class="meta"><span class="upd-pill" id="upd-customer">Updated</span><span class="who">Priya · Pune</span></div>
+      </div>
+      <div class="phone-slot" id="slot-customer">
+        <div class="bezel" id="bez-customer"><div class="notch"></div><iframe id="f-customer" title="Customer app" allow="geolocation; camera; clipboard-write"></iframe></div>
+      </div>
+      <div class="pnote" id="note-customer">Browsing Kothrud, Pune</div>
+    </div>
+
+    <!-- Phone 3: Admin -->
+    <div class="pcol" id="col-admin">
+      <div class="phead">
+        <div class="title"><i class="ph-fill ph-seal-check"></i> Admin</div>
+        <div class="meta"><span class="upd-pill" id="upd-admin">Updated</span><span class="who">Admin One</span></div>
+      </div>
+      <div class="phone-slot" id="slot-admin">
+        <div class="bezel" id="bez-admin"><div class="notch"></div><iframe id="f-admin" title="Admin app" allow="clipboard-write"></iframe></div>
+      </div>
+      <div class="pnote" id="note-admin">Watching queue &amp; orders</div>
+    </div>
+  </div>
+</main>
+
+<script>window.__homieDemo = true;</script>
+<script src="js/core.js"></script>
+<script src="js/homie.js"></script>
+<script src="js/demo.js"></script>
+</body>
+</html>

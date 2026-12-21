@@ -11,10 +11,18 @@ fs.mkdirSync(UP, { recursive: true });
 /* ---------- persistence ---------- */
 let mem = null, timer = null;
 try { mem = JSON.parse(fs.readFileSync(DB, 'utf8')); } catch (e) { mem = null; }
+function writeNow() {
+  if (!mem) return;
+  const tmp = DB + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(mem));
+  fs.renameSync(tmp, DB);
+}
 function save(s) {
   mem = s; clearTimeout(timer);
-  timer = setTimeout(() => { const tmp = DB + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(mem)); fs.renameSync(tmp, DB); }, 300);
+  timer = setTimeout(writeNow, 300);
 }
+process.on('SIGINT', () => { clearTimeout(timer); writeNow(); process.exit(0); });
+process.on('SIGTERM', () => { clearTimeout(timer); writeNow(); process.exit(0); });
 
 /* ---------- optional providers (set env vars to switch on) ---------- */
 function post(host, pth, body, headers) {
@@ -61,8 +69,9 @@ const streams = new Map(); // userId -> Set(res)
 let core;
 function emit(evt) {
   const line = 'data: ' + JSON.stringify(evt) + '\n\n';
-  if (evt.to === '*') { for (const set of streams.values()) for (const r of set) r.write(line); }
-  else (streams.get(evt.to) || []).forEach(r => r.write(line));
+  const send = set => { for (const r of set) { try { r.write(line); } catch (e) { set.delete(r); } } };
+  if (evt.to === '*') { for (const [k, set] of streams) { send(set); if (!set.size) streams.delete(k); } }
+  else { const set = streams.get(evt.to); if (set) { send(set); if (!set.size) streams.delete(evt.to); } }
 }
 core = createCore({ load: () => mem, save, emit, providers, mode: 'server', demo: E.HOMIE_DEMO !== '0' });
 core.now();
@@ -88,7 +97,7 @@ http.createServer((req, res) => {
       const id = x.status === 200 ? x.data.id : 'anon-' + Math.random();
       if (!streams.has(id)) streams.set(id, new Set()); streams.get(id).add(res);
       const ping = setInterval(() => res.write(': ping\n\n'), 25000);
-      req.on('close', () => { clearInterval(ping); streams.get(id).delete(res); });
+      req.on('close', () => { clearInterval(ping); const s = streams.get(id); if (s) { s.delete(res); if (!s.size) streams.delete(id); } });
     });
   }
   if (url.pathname.startsWith('/api/')) {
@@ -108,7 +117,12 @@ http.createServer((req, res) => {
   }
   if (url.pathname.startsWith('/uploads/')) return serveFile(res, path.join(UP, path.basename(url.pathname)), true);
   let p = decodeURIComponent(url.pathname);
-  const alias = { '/': '/index.html', '/customer': '/customer.html', '/cook': '/cook.html', '/admin': '/admin.html' };
+  if (p === '/playground/customer' || p === '/playground/cook' || p === '/playground/admin') {
+    const role = p.split('/').pop();
+    res.writeHead(302, { Location: '/playground.html?role=' + role });
+    return res.end();
+  }
+  const alias = { '/': '/index.html', '/demo': '/demo.html', '/playground': '/playground.html', '/customer': '/customer.html', '/cook': '/cook.html', '/admin': '/admin.html' };
   p = alias[p] || p;
   if (/^\/k\/[\w-]+$/.test(p)) p = '/customer.html'; // shared kitchen link
   const file = path.join(__dirname, 'public', path.normalize(p).replace(/^(\.\.[\/\\])+/, ''));

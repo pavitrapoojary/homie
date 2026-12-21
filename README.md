@@ -32,14 +32,15 @@ The OTP code shows on screen while **Admin → More → Settings → Show OTP on
 | Role | Number |
 |---|---|
 | Admin | 9000000001, 9000000002 (the allow-list) |
-| Cook, Lakshmi aunty (Velachery, Chennai) | 9000000101 |
-| Cook, Meena didi (Adyar, Chennai) | 9000000102 |
-| Cook, Fatima (Guindy, Chennai) | 9000000103 |
-| Cook, Sunita aunty (Kothrud, Pune) | 9000000104 |
-| Cook, Harpreet bhaiya (Baner, Pune) | 9000000105 |
+| Cook, Lakshmi aunty (Velachery, Chennai · Tamil Nadu) | 9000000101 |
+| Cook, Meena didi (Adyar, Chennai · Tamil Nadu) | 9000000102 |
+| Cook, Kavya didi (Indiranagar, Bengaluru · Karnataka) | 9000000103 |
+| Cook, Sunita aunty (Kothrud, Pune · Maharashtra) | 9000000104 |
+| Cook, Prashant bhaiya (Baner, Pune · Maharashtra) | 9000000105 |
+| Cook, Savitha aunty (Koramangala, Bengaluru · Karnataka) | 9000000108 |
 | Customer | any other 10-digit number |
 
-Two cook applications (Kavitha, Ramesh) wait in the admin review queue. Sample orders from the last five days fill the dashboards; clear them under **Admin → Settings → Clear demo orders**, or start with `HOMIE_DEMO=0`.
+Two cook applications (Kavitha in Chennai, Ramesh in Bengaluru) wait in the admin review queue. Mumbai is configured as a waitlist city in Maharashtra. Sample orders from the last five days fill the dashboards; clear them under **Admin → Settings → Clear demo orders**, or start with `HOMIE_DEMO=0`.
 
 ### The demo clock
 

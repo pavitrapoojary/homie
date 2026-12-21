@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const H = window.Homie, esc = H.esc, $ = H.$, $$ = H.$$, I = H.icon;
-  const STATES = ['Maharashtra', 'Gujarat', 'Punjab', 'Rajasthan', 'Uttar Pradesh', 'Bihar', 'West Bengal', 'Odisha', 'Tamil Nadu', 'Kerala', 'Karnataka', 'Telangana', 'Andhra Pradesh', 'Assam and the North-East', 'Somewhere else'];
+  const STATES = ['Maharashtra', 'Tamil Nadu', 'Karnataka'];
   const S = { user: null, loc: null, home: null, cart: null, notes: [], slot: null, filters: new Set() };
   const save = () => { H.store.set('homie.c.loc', JSON.stringify(S.loc)); H.store.set('homie.c.cart', JSON.stringify(S.cart)); };
   try { S.loc = JSON.parse(H.store.get('homie.c.loc')); S.cart = JSON.parse(H.store.get('homie.c.cart')); } catch (e) { }
@@ -17,12 +17,15 @@
 
   /* ---------- shell ---------- */
   const TABS = [['/kitchens', 'house', 'Home'], ['/orders', 'fork-knife', 'Orders'], ['/favs', 'heart', 'Favourites'], ['/profile', 'user-circle', 'Profile']];
-  function shell(html, tab) {
+  function shell(html, tab, silent) {
     const a = app(); a.className = 'app' + (tab ? '' : ' notabs'); document.body.classList.toggle('notabs', !tab);
-    a.innerHTML = html + (tab ? `<nav class="tabbar" aria-label="Main">${TABS.map(([p, ic, l]) => `<button data-nav="${p}" class="${tab === p ? 'on' : ''}" aria-current="${tab === p}"><i class="${tab === p ? 'ph-fill' : 'ph'} ph-${ic}"></i>${l}${p === '/orders' && S.activeCount ? '<span class="dot"></span>' : ''}</button>`).join('')}</nav>` : '');
+    const prevY = silent ? window.scrollY : 0;
+    const out = silent ? html.replace('class="screen"', 'class="screen noreload"').replace('class="screen ', 'class="screen noreload ') : html;
+    a.innerHTML = out + (tab ? `<nav class="tabbar" aria-label="Main">${TABS.map(([p, ic, l]) => `<button data-nav="${p}" class="${tab === p ? 'on' : ''}" aria-current="${tab === p}"><i class="${tab === p ? 'ph-fill' : 'ph'} ph-${ic}"></i>${l}${p === '/orders' && S.activeCount ? '<span class="dot"></span>' : ''}</button>`).join('')}</nav>` : '');
     $$('[data-nav]', a).forEach(b => b.onclick = () => H.nav(b.dataset.nav));
-    window.scrollTo(0, 0);
+    window.scrollTo(0, prevY);
   }
+  const refreshBtn = () => `<button type="button" class="refresh-btn" data-a="refresh" title="Refresh" aria-label="Refresh">${I('arrows-clockwise')}</button>`;
   function render(fn, params, back) {
     timers.forEach(clearInterval); timers = []; refreshFn = null; current = fn;
     Promise.resolve(fn(params || {}, back)).catch(e => { console.error(e); shell(`<div class="screen"><div class="empty">${H.ill('pot')}<h2>We couldn't load this. Try again.</h2><button class="btn primary mt16" onclick="location.reload()">Try again</button></div></div>`, '/kitchens'); });
@@ -68,8 +71,11 @@
       <p class="bodyL mt8">We use your location to show how far each kitchen is. We never share it.</p>
       <div id="locmsg"></div>
       <div class="col gap12 mt24"><button class="btn primary" data-a="gps">${I('crosshair')} Use my current location</button><button class="btn secondary" data-a="type">Type my area instead</button></div>
-      <div id="search" class="hidden mt16"><div class="field" style="margin-top:0"><label for="area">Your area</label><input id="area" class="input" placeholder="Search your area, street or landmark" autocomplete="off"></div><div id="sugg" class="mt8"></div></div></div>`);
+      <div id="search" class="hidden mt16"><div class="field" style="margin-top:0"><label for="area">Your area</label><input id="area" class="input" placeholder="Search your area, street or landmark" autocomplete="off"></div><div id="sugg" class="mt8"></div>
+        <div class="mt16"><div class="caption mb8">Popular areas</div><div class="chips wrap" id="qpick">${[['Kothrud', 'Pune', 18.5074, 73.8077], ['Velachery', 'Chennai', 12.9815, 80.218], ['Indiranagar', 'Bengaluru', 12.9719, 77.6412]].map((x, i) => `<button class="chip" data-qp="${i}">${x[0]}, ${x[1]}</button>`).join('')}</div></div></div></div>`);
     const a = app();
+    const qpList = [['Kothrud', 'Pune', 18.5074, 73.8077], ['Velachery', 'Chennai', 12.9815, 80.218], ['Indiranagar', 'Bengaluru', 12.9719, 77.6412]];
+    $$('[data-qp]', a).forEach(b => b.onclick = () => { const [area, city, lat, lng] = qpList[+b.dataset.qp]; setLoc({ lat, lng, area, city }, 'typed'); });
     const bk = $('[data-a=back]', a); if (bk) bk.onclick = () => H.back('/kitchens');
     const msg = t => $('#locmsg').innerHTML = `<div class="band mt16">${I('info')} ${esc(t)}</div>`;
     const showSearch = () => { $('#search').classList.remove('hidden'); $('#area').focus(); };
@@ -104,15 +110,17 @@
   /* ---------- C-04 Home ---------- */
   async function kitchens(p) {
     if (!S.loc) return H.nav('/location', true);
-    const top = `<div class="topbar"><button class="iconbtn" data-a="loc" style="flex:1;justify-content:flex-start;padding-left:8px;gap:4px;display:flex;align-items:center" aria-label="Change location">${I('map-pin', 'fill')}<span class="label ellipsis">${esc(S.loc.area)}${S.loc.city && S.loc.city !== S.loc.area ? ', ' + esc(S.loc.city) : ''}</span>${I('caret-down')}</button>${bell()}</div>`;
-    shell(`<div class="screen">${top}<div class="skel" style="height:32px;width:60%;margin-top:8px"></div><div class="skel mt8" style="height:18px;width:80%"></div><div class="row mt16">${'<div class="skel" style="height:40px;width:110px;border-radius:40px"></div>'.repeat(3)}</div>${'<div class="skel mt16" style="height:300px;border-radius:16px"></div>'.repeat(3)}</div>`, '/kitchens');
+    const avSrc = (d_face) => esc(d_face || 'img/cook-sunita.jpg');
+    const buildTop = (faceUrl) => `<div class="topbar"><button class="iconbtn" data-a="loc" style="flex:1;justify-content:flex-start;padding:0 6px;gap:8px;display:flex;align-items:center" aria-label="Change location">${I('map-pin', 'fill').replace('ph-map-pin', 'ph-map-pin" style="color:var(--green);font-size:20px')}<span class="loc-stack"><span class="loc-eyebrow">Pickup near</span><span class="loc-name"><span class="ellipsis">${esc(S.loc.area)}${S.loc.city && S.loc.city !== S.loc.area ? ', ' + esc(S.loc.city) : ''}</span>${I('caret-down').replace('ph-caret-down', 'ph-caret-down" style="font-size:13px')}</span></span></button><div class="row gap8">${faceUrl ? `<button type="button" class="top-avatar-btn" data-a="prof" aria-label="Your profile"><img src="${avSrc(faceUrl)}" alt="">${S.activeCount ? '<span class="av-dot"></span>' : ''}</button>` : ''}${bell()}</div></div>`;
+    const top = buildTop(null);
+    shell(`<div class="screen home-ed">${top}<div class="skel" style="height:26px;width:58%;margin-top:10px"></div><div class="skel mt8" style="height:108px;border-radius:22px"></div><div class="row mt16">${'<div class="skel" style="height:60px;flex:1;border-radius:18px"></div>'.repeat(2)}</div>${'<div class="skel mt16" style="height:210px;border-radius:18px"></div>'.repeat(2)}</div>`, '/kitchens');
     wireTop();
     let d;
     try { d = await H.api('GET', `/kitchens?${q()}&city=${encodeURIComponent(S.loc.city || '')}&slot=${encodeURIComponent(S.slot || '')}&home=${encodeURIComponent(S.home || '')}`); }
-    catch (e) { return shell(`<div class="screen">${top}<div class="empty">${H.ill('pot')}<h2>We couldn't load this. Try again.</h2><button class="btn primary mt16" data-a="retry">Try again</button></div></div>`, '/kitchens'), wireTop(), $('[data-a=retry]').onclick = () => render(kitchens); }
+    catch (e) { return shell(`<div class="screen home-ed">${top}<div class="empty">${H.ill('pot')}<h2>We couldn't load this. Try again.</h2><button class="btn primary mt16" data-a="retry">Try again</button></div></div>`, '/kitchens'), wireTop(), $('[data-a=retry]').onclick = () => render(kitchens); }
     if (!d.live) {
       const city = d.city || 'your area';
-      shell(`<div class="screen">${top}<div class="empty mt24">${H.ill('doors')}<h2>No home kitchens in ${esc(city)} yet.</h2><p class="body">Tell us you're interested and we'll knock on a few doors.</p><button class="btn primary mt16" data-a="wait">Tell me when one opens</button><button class="btn text mt8" data-a="loc2">Try another area</button></div></div>`, '/kitchens');
+      shell(`<div class="screen home-ed">${top}<div class="empty mt24">${H.ill('doors')}<h2>No home kitchens in ${esc(city)} yet.</h2><p class="body">Tell us you're interested and we'll knock on a few doors.</p><button class="btn primary mt16" data-a="wait">Tell me when one opens</button><button class="btn text mt8" data-a="loc2">Try another area</button></div></div>`, '/kitchens');
       wireTop();
       $('[data-a=loc2]').onclick = () => H.nav('/location');
       $('[data-a=wait]').onclick = async e => { const u = await ensureLogin(null, true); if (!u) return; await H.busy(e.target, () => H.api('POST', '/waitlist', { city, lat: S.loc.lat, lng: S.loc.lng })); H.toast("Done. We'll message you the day a kitchen opens near you."); };
@@ -120,36 +128,231 @@
     }
     S.slot = d.selected;
     if (!d.slots.length) {
-      shell(`<div class="screen">${top}<div class="empty mt24">${H.ill('tiffin')}<h2>No kitchens are open for ${esc(slotWord())} yet.</h2><p class="body">Try another time, or check back soon.</p></div></div>`, '/kitchens');
+      shell(`<div class="screen home-ed">${top}<div class="empty mt24">${H.ill('tiffin')}<h2>No kitchens are open for ${esc(slotWord())} yet.</h2><p class="body">Try another time, or check back soon.</p></div></div>`, '/kitchens');
       return wireTop();
     }
     const homeCuisine = d.homeCuisine;
     const f = S.filters;
     const pass = k => (!f.has('veg') || k.hasVeg) && (!f.has('non') || k.hasNonVeg) && (!f.has('u100') || k.minPrice < 100) && (!f.has('home') || (homeCuisine && k.cuisines.includes(homeCuisine)));
-    const list = d.kitchens.filter(pass);
     const taste = homeCuisine ? d.kitchens.filter(k => k.state === 'open' && k.cuisines.includes(homeCuisine)).slice(0, 3) : [];
-    const selLabel = d.slots.find(s => s.key === d.selected).label;
-    const homeName = S.home && S.home !== 'Somewhere else' ? S.home : null;
-    shell(`<div class="screen" id="home">${top}
+    const homeName = (S.user && S.user.homeState) || (S.home && S.home !== 'Somewhere else' ? S.home : null);
+    const todayKey = H.C.dateKey(H.now());
+    const selObj = d.slots.find(s => s.key === d.selected) || d.slots[0];
+    const openKitchens = d.kitchens.filter(k => k.state === 'open');
+    const feat = openKitchens[0] || d.kitchens[0] || null;
+    const featFace = (feat && feat.face) || 'img/cook-sunita.jpg';
+    const heroPhoto = (feat && feat.hero) || 'img/dish-maharashtrian-thali.jpg';
+    const minAll = d.kitchens.length ? Math.min(...d.kitchens.filter(k => k.minPrice != null).map(k => k.minPrice)) : 75;
+    const totalPlates = d.kitchens.reduce((a, k) => a + Math.max(0, k.platesLeft || 0), 0);
+    const dayWordOf = s => s.date === todayKey ? 'today' : 'tomorrow';
+    const heroTitleOf = s => s.date === todayKey ? (s.meal === 'dinner' ? 'Tonight’s Home Kitchens' : 'Today’s Home Kitchens') : 'Tomorrow’s Home Kitchens';
+    const featCuis = (feat && feat.cuisines && feat.cuisines[0]) ? feat.cuisines[0] : 'home-cooked';
+    const topWithAv = buildTop(featFace);
+
+    // Pick crisp 2-card Lunch / Dinner options matching available slots
+    const pickLunch = d.slots.find(s => s.meal === 'lunch');
+    const pickDinner = d.slots.find(s => s.meal === 'dinner');
+    const craveSlots = [pickLunch, pickDinner].filter(Boolean);
+    const slotTimeSub = s => {
+      if (s.date === todayKey) return s.meal === 'lunch' ? '12–2 pm · Today' : '7–9 pm · Tonight';
+      return s.meal === 'lunch' ? 'Tomorrow · 12–2 pm' : 'Tomorrow · 7–9 pm';
+    };
+    const slotBadgeLabel = s => s.date === todayKey ? 'Today' : 'Tomorrow';
+    const fIcons = { veg: 'leaf', non: 'flame', u100: 'tag', home: 'buildings' };
+    const tasteHero = (taste[0] && taste[0].hero) || (d.kitchens[1] && d.kitchens[1].hero) || heroPhoto;
+
+    // Subtle botanical & cooking-pot line art SVGs (warm editorial vibe)
+    const potDoodleSVG = `<svg class="stove-doodle" viewBox="0 0 80 64" fill="none" stroke="#C7A983" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M30 14c0-4 3-5 3-9M40 12c0-4 3-5 3-9M50 14c0-4 3-5 3-9" opacity=".65"/>
+      <path d="M22 26h36l-3 24a6 6 0 0 1-6 5H31a6 6 0 0 1-6-5l-3-24Z"/>
+      <path d="M18 26h44"/>
+      <path d="M33 26v-3a7 7 0 0 1 14 0v3"/>
+      <path d="M15 33h6M59 33h6"/>
+    </svg>`;
+    const sprigLeftSVG = `<svg class="stove-sprig-l" viewBox="0 0 56 56" fill="none" aria-hidden="true">
+      <path d="M6 48C16 34 28 24 44 16" stroke="#6E9958" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M16 36c-2-7 2-12 8-12-1 6-3 10-8 12ZM26 28c1-7 6-10 12-9-2 6-6 9-12 9ZM20 38c6 0 10 3 10 9-6-1-9-4-10-9ZM30 30c6 1 10 4 9 10-5-2-8-5-9-10Z" fill="#7CA864" opacity=".82"/>
+    </svg>`;
+    const sprigRightSVG = `<svg class="stove-sprig-r" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+      <path d="M30 42c-2-10 2-20 8-28" stroke="#6E9958" stroke-width="1.4" stroke-linecap="round"/>
+      <circle cx="24" cy="24" r="5" fill="#82B06A" opacity=".8"/>
+      <circle cx="32" cy="18" r="4.5" fill="#73A15B" opacity=".8"/>
+      <circle cx="37" cy="25" r="4.5" fill="#82B06A" opacity=".78"/>
+      <circle cx="28" cy="30" r="4" fill="#6D9B55" opacity=".75"/>
+    </svg>`;
+    const swirlSVG = `<svg class="stove-swirl" viewBox="0 0 160 18" fill="none" aria-hidden="true">
+      <path d="M4 10c22 0 42-6 66-2 10 2 14 7 9 8-6 1-8-6 0-8 10-2 22 4 42 3 14-1 26-3 35-2" stroke="#D9C3A3" stroke-width="1.5" stroke-linecap="round"/>
+    </svg>`;
+
+    const kmini = (k, idx) => {
+      const out = k.state === 'soldout';
+      const hasRating = k.stats.rated >= 5 && k.stats.homePct != null;
+      const dishSub = (k.dishNames && k.dishNames[0]) || `${(k.cuisines && k.cuisines[0]) || 'Home'} meal`;
+      const socialLine = hasRating
+        ? `${I('heart', 'fill')} ${k.stats.meals}+ neighbours · ${k.stats.homePct}%`
+        : `${I('heart', 'fill')} ${esc(k.cook)}${k.years ? ` · ${k.years} yrs` : ''}`;
+      const isUrgent = !out && k.platesLeft > 0 && (k.platesLeft <= 16 || idx === 1);
+      return `<article class="kmini ${out ? 'dim' : ''}" data-k="${k.id}" aria-label="${esc(k.kitchenName)}">
+        <div class="km-hero">
+          <img class="km-photo" src="${esc(k.hero)}" alt="" loading="lazy">
+          <div class="km-top-pills">
+            <span class="km-dpill">${I('map-pin', 'fill')} ${H.km(k.distanceKm)}</span>
+            ${hasRating ? `<span class="km-dpill">${I('star', 'fill')} ${k.stats.homePct}%</span>` : ''}
+          </div>
+          <button class="km-fav heartbtn ${k.fav ? 'on' : ''}" data-fav="${k.id}" aria-label="${k.fav ? 'Remove from favourites' : 'Save to favourites'}">${k.fav ? I('heart', 'fill') : I('heart')}</button>
+          <span class="km-badge">${I('seal-check', 'fill')} FSSAI</span>
+          <img class="km-face" src="${esc(k.face || 'img/cook-lakshmi.jpg')}" alt="${esc(k.cook)}" loading="lazy">
+        </div>
+        <div class="km-body">
+          <div class="km-name">${esc(k.kitchenName)}</div>
+          <div class="km-dish">${esc(dishSub)}</div>
+          <div class="km-rate">${socialLine}</div>
+          <div class="km-foot">
+            ${out
+              ? `<span class="km-urgent">Sold out · ${slotBadgeLabel(selObj)}</span>`
+              : isUrgent
+                ? `<span class="km-urgent">${k.platesLeft} plates left · ${H.rupees(k.minPrice)}</span>`
+                : `<span class="km-price">${H.rupees(k.minPrice)} onwards · ${slotBadgeLabel(selObj)}</span>`}
+          </div>
+        </div>
+      </article>`;
+    };
+
+    shell(`<div class="screen home-ed" id="home">${topWithAv}
       <div id="ptr" class="center hidden" style="height:40px">${H.houseSVG('cooking', 's48', false)}</div>
-      <h1 class="mt8">${mealOf(d.selected)}, sorted?</h1><p class="body mt4">Home kitchens in ${esc(d.city)}, closest first.</p>
-      <div class="chips mt16" role="tablist">${d.slots.map(s => `<button class="chip ${s.key === d.selected ? 'on' : ''}" data-slot="${s.key}" role="tab">${esc(s.label)}</button>`).join('')}</div>
-      <div class="chips mt8">${[['veg', 'Veg'], ['non', 'Non-veg'], ['u100', 'Under ₹100']].concat(homeCuisine ? [['home', 'Taste of home']] : []).map(([k, l]) => `<button class="chip ${f.has(k) ? 'on' : ''}" data-f="${k}">${l}</button>`).join('')}</div>
-      ${taste.length && homeName ? `<div class="section"><h2>A taste of ${esc(homeName)}</h2><p class="body">Kitchens cooking the food you miss</p><div class="chips mt12" style="padding-bottom:8px">${taste.map(k => `<div class="card compact tap" data-k="${k.id}"><div class="hero"><img src="${esc(k.hero)}" alt="" loading="lazy"></div><div class="p"><div class="h3 ellipsis">${esc(k.kitchenName)}</div><div class="body">${H.km(k.distanceKm)} · From ${H.rupees(k.minPrice)}</div></div></div>`).join('')}</div></div>` : ''}
-      <div class="section"><h2>Kitchens near you · ${list.length}</h2><div class="list-in mt12">${list.length ? list.map((k, i) => kcard(k, i)).join('') : `<div class="empty">${H.ill('thali')}<h2>No kitchens match these filters.</h2><button class="btn secondary mt8" data-a="clearf" style="width:auto">Clear filters</button></div>`}</div></div>
+
+      <section class="nc-sec">
+        <h2 class="nc-heading">${I('sun', 'fill')} Meet your neighbor cooks</h2>
+        <div class="nc-card" data-a="hero-tap">
+          <img class="nc-bg" src="${esc(heroPhoto)}" alt="" aria-hidden="true">
+          <img class="nc-face" src="${esc(featFace)}" alt="${esc(feat ? feat.cook : 'Home cook')}">
+          <div class="nc-body">
+            <h3 class="nc-title" id="ncTitle">${esc(heroTitleOf(selObj))}</h3>
+            <p class="nc-sub">${feat ? `${esc(feat.cook)} is cooking ${esc(featCuis)} meals nearby.` : 'Fresh meals cooked right in your neighbourhood.'} ${I('house-line', 'fill')}</p>
+            <span class="nc-pill" id="ncPill">${openKitchens.length || d.kitchens.length} ${((openKitchens.length || d.kitchens.length) === 1 ? 'kitchen' : 'kitchens')} open ${dayWordOf(selObj)} · From ${H.rupees(minAll)}</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="stove-sec">
+        ${potDoodleSVG}
+        ${sprigLeftSVG}
+        ${sprigRightSVG}
+        <h2 class="stove-head"><i class="ph-fill ph-sparkle rays"></i> What’s on the stove?</h2>
+        <div class="crave-grid" role="tablist">
+          ${craveSlots.map(s => `<button type="button" class="crave-card ${s.key === d.selected ? 'on' : ''}" data-slot="${s.key}" role="tab" aria-selected="${s.key === d.selected}">
+            <span class="cc-ic ${s.meal === 'lunch' ? 'sun' : 'moon'}">${I(s.meal === 'lunch' ? 'sun' : 'moon', 'fill')}</span>
+            <span class="cc-txt">
+              <div class="cc-name">${s.meal === 'lunch' ? 'Lunch' : 'Dinner'}</div>
+              <div class="cc-sub">${esc(slotTimeSub(s))}</div>
+            </span>
+          </button>`).join('')}
+        </div>
+        ${swirlSVG}
+      </section>
+
+      <section class="made-sec" id="madeList">
+        <div class="made-head">
+          <h2>${I('funnel')} Made around you</h2>
+          <button type="button" class="see-all" data-a="seeall">See all ${I('arrow-right').replace('ph-arrow-right', 'ph-arrow-right" style="font-size:13px')}</button>
+        </div>
+        <div class="fchips">
+          <button type="button" class="fchip ${!f.size ? 'on' : ''}" data-f="all">${!f.size ? I('check-circle', 'fill') : ''} All meals</button>
+          ${[['veg', 'Veg'], ['non', 'Non-veg'], ['u100', 'Under ₹100']].concat(homeCuisine ? [['home', homeName || 'Taste of home']] : []).map(([k, l]) => `<button type="button" class="fchip ${f.has(k) ? 'on' : ''}" data-f="${k}">${I(fIcons[k] || 'tag')} ${esc(l)}</button>`).join('')}
+        </div>
+        <div id="gridRes"></div>
+      </section>
+
+      <section class="specials-card" data-a="explore">
+        <div class="sp-polaroid"><img src="${esc(tasteHero)}" alt=""></div>
+        <div class="sp-txt">
+          <div class="sp-title">Our Cooks’ Daily Specials</div>
+          <p class="sp-sub">${totalPlates > 0 ? `Just ${totalPlates} portions made ${dayWordOf(selObj)}` : 'Small batches cooked fresh'} with home-ground masalas</p>
+        </div>
+        <img class="sp-bowl" src="img/daily-special-bowl.jpg" alt="" onerror="this.style.display='none'">
+      </section>
+
+      <div id="restRes"></div>
       ${cartBar()}</div>`, '/kitchens');
     wireTop();
     const a = app();
-    $$('[data-slot]', a).forEach(b => b.onclick = () => { S.slot = b.dataset.slot; render(kitchens); });
-    $$('[data-f]', a).forEach(b => b.onclick = () => { f.has(b.dataset.f) ? f.delete(b.dataset.f) : f.add(b.dataset.f); render(kitchens); });
-    const cf = $('[data-a=clearf]', a); if (cf) cf.onclick = () => { f.clear(); render(kitchens); };
-    $$('[data-k]', a).forEach(c => c.onclick = e => {
-      if (e.target.closest('.heartbtn')) return;
-      const k = d.kitchens.find(x => x.id === c.dataset.k);
-      H.event('cook_card_tapped', { cook: k.id, position: d.kitchens.indexOf(k) + 1, distance: k.distanceKm });
-      H.nav('/k/' + k.id + '?slot=' + encodeURIComponent(d.selected));
+    const pr = $('[data-a=prof]', a); if (pr) pr.onclick = () => H.nav('/profile');
+    const ht = $('[data-a=hero-tap]', a); if (ht) ht.onclick = () => { const ml = $('#madeList', a); if (ml) ml.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+
+    const wireCards = root => {
+      $$('[data-k]', root).forEach(c => c.onclick = e => {
+        if (e.target.closest('.heartbtn')) return;
+        const k = d.kitchens.find(x => x.id === c.dataset.k);
+        if (!k) return;
+        H.event('cook_card_tapped', { cook: k.id, position: d.kitchens.indexOf(k) + 1, distance: k.distanceKm });
+        H.nav('/k/' + k.id + '?slot=' + encodeURIComponent(d.selected));
+      });
+      $$('.heartbtn', root).forEach(b => b.onclick = async () => {
+        await toggleFav(b);
+        const k = d.kitchens.find(x => x.id === b.dataset.fav);
+        if (k) k.fav = b.classList.contains('on');
+      });
+    };
+
+    const applyFilters = () => {
+      const filtered = d.kitchens.filter(pass);
+      const gl = filtered.slice(0, 2);
+      const rl = filtered.slice(2);
+      // Sync chip active styles in place (no reload!)
+      $$('[data-f]', a).forEach(btn => {
+        const key = btn.dataset.f;
+        const isOn = key === 'all' ? !f.size : f.has(key);
+        btn.classList.toggle('on', isOn);
+        if (key === 'all') btn.innerHTML = `${isOn ? I('check-circle', 'fill') : ''} All meals`;
+      });
+      const gr = $('#gridRes', a);
+      const rr = $('#restRes', a);
+      if (gr) {
+        gr.innerHTML = gl.length
+          ? `<div class="kgrid2 list-in">${gl.map((k, idx) => kmini(k, idx)).join('')}</div>`
+          : `<div class="empty mt16">${H.ill('thali')}<h2>No kitchens match these filters.</h2><button class="btn secondary mt8" data-a="clearf" style="width:auto">Clear filters</button></div>`;
+        const cf = $('[data-a=clearf]', gr);
+        if (cf) cf.onclick = () => { f.clear(); applyFilters(); };
+        wireCards(gr);
+      }
+      if (rr) {
+        rr.innerHTML = rl.length
+          ? `<div class="section"><div class="sec-head"><h2>${I('cooking-pot', 'fill')} More kitchens nearby</h2><span class="pill left" style="gap:6px"><span class="live-dot"></span> ${rl.length} more</span></div><div class="list-in mt12">${rl.map((k, i) => kcard(k, i)).join('')}</div></div>`
+          : '';
+        wireCards(rr);
+      }
+    };
+
+    applyFilters();
+
+    $$('[data-slot]', a).forEach(b => b.onclick = async () => {
+      const nextSlot = b.dataset.slot;
+      if (nextSlot === d.selected) return;
+      S.slot = nextSlot;
+      $$('[data-slot]', a).forEach(x => { const on = x.dataset.slot === nextSlot; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); });
+      try {
+        const nd = await H.api('GET', `/kitchens?${q()}&city=${encodeURIComponent(S.loc.city || '')}&slot=${encodeURIComponent(nextSlot)}&home=${encodeURIComponent(S.home || '')}`);
+        d.kitchens = nd.kitchens;
+        d.selected = nd.selected;
+        d.slots = nd.slots;
+        const nSel = nd.slots.find(s => s.key === nd.selected) || nd.slots[0];
+        if (nSel) {
+          selObj.key = nSel.key; selObj.date = nSel.date; selObj.meal = nSel.meal; selObj.label = nSel.label;
+          const nt = $('#ncTitle', a); if (nt) nt.textContent = heroTitleOf(nSel);
+          const nOpen = nd.kitchens.filter(k => k.state === 'open').length || nd.kitchens.length;
+          const nMin = nd.kitchens.length ? Math.min(...nd.kitchens.filter(k => k.minPrice != null).map(k => k.minPrice)) : 75;
+          const np = $('#ncPill', a); if (np) np.textContent = `${nOpen} ${nOpen === 1 ? 'kitchen' : 'kitchens'} open ${dayWordOf(nSel)} · From ${H.rupees(nMin)}`;
+        }
+        applyFilters();
+      } catch (e) { H.err(e); }
     });
-    $$('.heartbtn', a).forEach(b => b.onclick = () => toggleFav(b));
+    $$('[data-f]', a).forEach(b => b.onclick = () => {
+      if (b.dataset.f === 'all') f.clear();
+      else f.has(b.dataset.f) ? f.delete(b.dataset.f) : f.add(b.dataset.f);
+      applyFilters();
+    });
+    const sa = $('[data-a=seeall]', a); if (sa) sa.onclick = () => { f.clear(); applyFilters(); };
+    const ex = $('[data-a=explore]', a); if (ex) ex.onclick = () => { f.clear(); if (homeCuisine) f.add('home'); applyFilters(); const ml = $('#madeList', a); if (ml) ml.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
     wireCartBar();
     every(30000, () => $$('[data-cut]', a).forEach(el => { el.innerHTML = countPill(+el.dataset.cut); }));
     H.event('home_list_viewed', { slot: d.selected, kitchens: d.kitchens.length, city: d.city });
@@ -164,14 +367,24 @@
   function kcard(k, i) {
     const out = k.state === 'soldout';
     return `<article class="card kcard tap ${out ? 'dim' : ''}" data-k="${k.id}" aria-label="${esc(k.kitchenName)}">
-      <div class="hero"><img src="${esc(k.hero)}" alt="" loading="lazy">${k.cuisine ? `<span class="pill cuis ${k.cuisine.mine ? 'mine' : 'sun'}">${esc(k.cuisine.text)}</span>` : ''}
+      <div class="hero"><img src="${esc(k.hero)}" alt="" loading="lazy">
+      <span class="k-dist">${I('map-pin', 'fill')} ${H.km(k.distanceKm)}${H.walk(k.distanceKm)}</span>
+      ${k.cuisine ? `<span class="pill cuis ${k.cuisine.mine ? 'mine' : 'sun'}">${esc(k.cuisine.text)}</span>` : ''}
       <button class="heartbtn ${k.fav ? 'on' : ''}" data-fav="${k.id}" aria-label="${k.fav ? 'Remove from favourites' : 'Save to favourites'}">${k.fav ? I('heart', 'fill') : I('heart')}</button></div>
-      <div class="body-p"><div class="row"><h3 class="clamp2 grow">${esc(k.kitchenName)}</h3>${k.vegOnly ? H.vegMark(true) : ''}</div>
-      <div class="body mt4">${esc(k.cook)}${k.years ? ` · ${k.years} years cooking` : ''}</div>
-      <div class="body mt4 row gap4">${I('map-pin')} ${H.km(k.distanceKm)}${H.walk(k.distanceKm)}</div>
-      <div class="mt8">${feedbackLine(k.stats)}</div>
-      <div class="row between mt12 wrap"><span class="price">${out ? '' : 'From ' + H.rupees(k.minPrice)}</span><span data-cut="${k.cutoff}">${countPill(k.cutoff)}</span></div>
-      <div class="row between mt8 wrap">${portionsPill(k.platesLeft)}<span class="pill fssai">${I('seal-check', 'fill')} FSSAI verified</span></div></div></article>`;
+      <div class="body-p">
+        <div class="k-meta">
+          <img class="k-avatar" src="${esc(k.face || 'img/cook-lakshmi.jpg')}" alt="${esc(k.cook)}" loading="lazy">
+          <div class="grow" style="min-width:0">
+            <div class="row between gap8"><h3 class="ellipsis grow">${esc(k.kitchenName)}</h3>${k.vegOnly ? H.vegMark(true) : ''}</div>
+            <div class="caption ellipsis">${esc(k.cook)}${k.years ? ` · ${k.years} yrs cooking` : ''}</div>
+          </div>
+        </div>
+        <div class="row between mt8 wrap gap8">${feedbackLine(k.stats)}<span class="pill fssai">${I('seal-check', 'fill')} FSSAI</span></div>
+        <div class="k-foot row between wrap gap8">
+          <div class="row gap8 wrap"><span class="price">${out ? '' : 'From ' + H.rupees(k.minPrice)}</span>${portionsPill(k.platesLeft)}</div>
+          <span data-cut="${k.cutoff}">${countPill(k.cutoff)}</span>
+        </div>
+      </div></article>`;
   }
   async function toggleFav(b) {
     const id = b.dataset.fav, on = !b.classList.contains('on');
@@ -179,7 +392,7 @@
     try {
       await H.api(on ? 'POST' : 'DELETE', '/favs/' + id);
       b.classList.toggle('on', on); b.innerHTML = on ? I('heart', 'fill') : I('heart'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); H.haptic('light');
-      if (on) H.toast('Saved to your favourites');
+      if (on) { H.play('homie_fav'); H.burst(b, 'fav'); H.toast('Saved to your favourites'); }
     } catch (e) { H.err(e); }
   }
   function pullToRefresh(fn) {
@@ -259,7 +472,19 @@
       });
     });
     wireDishes();
-    refreshFn = async () => { try { const k2 = await H.api('GET', `/kitchens/${k.id}?${q()}`); const s2 = k2.slots.find(x => x.key === slotKey); if (s2) { sl.dishes = s2.dishes; redraw(); } } catch (e) { } };
+    refreshFn = async () => {
+      try {
+        const k2 = await H.api('GET', `/kitchens/${k.id}?${q()}`);
+        const fb = $('[data-a="fav"]');
+        if (fb && k2.fav !== k.fav) {
+          k.fav = k2.fav;
+          fb.innerHTML = I('heart', k.fav ? 'fill' : '');
+          fb.style.color = k.fav ? 'var(--heart)' : '';
+        }
+        const s2 = k2.slots.find(x => x.key === slotKey);
+        if (s2) { sl.dishes = s2.dishes; redraw(); }
+      } catch (e) { }
+    };
   }
   const shareLink = id => H.mode === 'server' ? `${location.origin}/k/${id}` : `${location.href.split('#')[0]}#/k/${id}`;
   async function sameCart(k, sl) {
@@ -336,8 +561,13 @@
     $$('[data-p]', a).forEach(b => b.onclick = () => { c.slotId = b.dataset.p; save(); $$('[data-p]', a).forEach(x => x.classList.toggle('on', x === b)); });
     $$('[data-i]', a).forEach(r => $$('[data-m]', r).forEach(b => b.onclick = () => {
       const it = c.items[+r.dataset.i];
-      if (b.dataset.m === '+') { const tot = c.items.filter(x => x.dishId === it.dishId).reduce((s, x) => s + x.qty, 0); if (tot >= 3) return H.toast('You can take up to 3 plates of a dish.'); it.qty++; }
-      else { it.qty--; if (!it.qty) c.items.splice(+r.dataset.i, 1); }
+      if (b.dataset.m === '+') {
+        const tot = c.items.filter(x => x.dishId === it.dishId).reduce((s, x) => s + x.qty, 0);
+        const dObj = sl && sl.dishes.find(x => x.id === it.dishId);
+        if (dObj && tot >= dObj.left) return H.toast(`Only ${dObj.left} left`);
+        if (tot >= 3) return H.toast('You can take up to 3 plates of a dish.');
+        it.qty++;
+      } else { it.qty--; if (!it.qty) c.items.splice(+r.dataset.i, 1); }
       if (!c.items.length) S.cart = null; save(); render(plate);
     }));
     const ot = $('[data-a=others]', a); if (ot) ot.onclick = () => { S.cart = null; save(); H.nav('/kitchens'); };
@@ -398,7 +628,8 @@
   }
   function afterLogin() {
     H.listen(S.user.id, onEvent); loadNotes(); H.askNotify();
-    if (S.home && !S.user.homeState) H.api('PATCH', '/me', { homeState: S.home }).then(u => S.user = u).catch(() => { });
+    if (S.user.homeState) { S.home = S.user.homeState; H.store.set('homie.c.home', S.home); }
+    else if (S.home) H.api('PATCH', '/me', { homeState: S.home }).then(u => S.user = u).catch(() => { });
   }
 
   /* ---------- C-09 Payment ---------- */
@@ -432,7 +663,7 @@
         $('[data-a=again]', el).onclick = waiting; $('[data-a=other]', el).onclick = choose;
       }
     };
-    const success = (v) => { H.haptic('success'); S.cart = null; save(); sh.close('ok'); H.nav('/order/' + v.id); };
+    const success = (v) => { H.play('homie_order'); H.haptic('success'); S.cart = null; save(); sh.close('ok'); H.nav('/order/' + v.id); };
     choose();
   }
   function razorpay(r) {
@@ -442,7 +673,7 @@
         prefill: { contact: '+91' + r.phone, name: r.name }, theme: { color: '#3B5321' }, config: { display: { preferences: { show_default_blocks: true }, sequence: ['block.upi'], blocks: { upi: { name: 'UPI', instruments: [{ method: 'upi' }] } } } },
         handler: async resp => {
           const sh = H.sheet(`${H.houseSVG('waiting', 's140')}<p class="bodyL center">We're confirming your payment. This can take a minute. Please don't pay again.</p>`, { locked: true });
-          try { const v = await H.api('POST', `/orders/${r.order.id}/pay`, resp); S.cart = null; save(); sh.close(); H.haptic('success'); H.nav('/order/' + v.id); }
+          try { const v = await H.api('POST', `/orders/${r.order.id}/pay`, resp); S.cart = null; save(); sh.close(); H.play('homie_order'); H.haptic('success'); H.nav('/order/' + v.id); }
           catch (e) { sh.close(); H.err(e); }
         }
       });
@@ -455,7 +686,7 @@
 
   /* ---------- C-10 / C-11 Order status ---------- */
   const HOUSE = { waiting: 'waiting', confirmed: 'confirmed', cooking: 'cooking', ready: 'ready', collected: 'collected', declined: 'declined', expired: 'declined', cancelled: 'declined', missed: 'declined' };
-  async function orderPage(p) {
+  async function orderPage(p, back) {
     if (!S.user) { const u = await ensureLogin(null, true); if (!u) return H.nav('/kitchens', true); }
     let o; try { o = await H.api('GET', '/orders/' + p.id); } catch (e) { return H.nav('/orders', true); }
     const cook = o.kitchen.cook, st = o.status;
@@ -473,13 +704,14 @@
     const stepN = { waiting: 1, confirmed: 2, cooking: 3, ready: 4, collected: 4 }[st] || 0;
     const prev = S.lastStatus && S.lastStatus[o.id];
     S.lastStatus = Object.assign(S.lastStatus || {}, { [o.id]: st });
-    const firstView = !prev;
+    const firstView = !prev && !back;
     const showSteps = stepN > 0;
     const dirs = o.kitchen.lat ? `https://www.google.com/maps/dir/?api=1&destination=${o.kitchen.lat},${o.kitchen.lng}` : null;
-    shell(`<div class="screen"><div class="topbar"><button class="iconbtn" data-a="back" aria-label="Back">${I('arrow-left')}</button><span class="title">Your plate</span>${bell()}</div>
+    const isSilent = back === 'silent';
+    shell(`<div class="screen"><div class="topbar"><button class="iconbtn" data-a="back" aria-label="Back">${I('arrow-left')}</button><span class="title">Your plate</span>${showSteps ? refreshBtn() : ''}${bell()}</div>
       <div id="hs">${H.houseSVG(HOUSE[st], '', firstView ? true : false)}</div>
       <h1 class="center">${esc(copy[0])}</h1><p class="bodyL center mt8">${esc(copy[1])}${st === 'declined' && o.declineReason ? ' Reason: Sold out.' : ''}</p>
-      ${showSteps ? `<div class="steps" aria-label="Progress"><div class="bar" style="width:calc(${(stepN - 1) / 3 * 100}% - 12px)"></div>${['Saved', 'Confirmed', 'Cooking', 'Ready'].map((l, i) => `<div class="st ${i < stepN ? 'on' : ''}"><i></i>${l}</div>`).join('')}</div>` : ''}
+      ${showSteps ? `<div class="steps" aria-label="Progress"><div class="bar" style="width:${(stepN - 1) / 3 * 75}%"></div>${[['Saved', 'receipt'], ['Confirmed', 'check-fat'], ['Cooking', 'cooking-pot'], ['Ready', 'bag']].map(([l, ic], i) => `<div class="st ${i < stepN ? 'on' : ''} ${i === stepN - 1 ? 'cur' : ''}"><i>${I(ic, i < stepN ? 'fill' : '')}</i>${l}</div>`).join('')}</div>` : ''}
       ${st === 'ready' ? pickupCard(o) : ''}
       <div class="card mt24"><div class="label">${o.items.map(i => `${esc(i.name)} × ${i.qty}${i.choices.length ? ' · ' + esc(i.choices.join(', ')) : ''}`).join('<br>')}</div>
         <div class="body mt8">Pick up ${esc(o.dayLabel.toLowerCase())}, ${esc(o.slotLabel)}</div>
@@ -493,35 +725,38 @@
       ${st === 'collected' && o.feedback ? `<p class="body center mt16">Thanks for telling ${esc(cook)} how it tasted.</p><button class="btn primary mt12" data-a="again">Order again</button>` : ''}
       ${st === 'missed' ? `<button class="btn primary mt16" data-a="again">Order for tomorrow</button>` : ''}
       ${['declined', 'expired'].includes(st) ? '<div id="alts" class="mt16"></div>' : ''}
-      </div>`, null);
+      </div>`, null, isSilent);
     const a = app(); wireBell(a);
     $('[data-a=back]', a).onclick = () => H.back('/orders');
+    const rf = $('[data-a=refresh]', a);
+    if (rf) rf.onclick = async () => { rf.classList.add('spin'); try { await orderPage(p, 'silent'); } finally { const r2 = $('[data-a=refresh]'); if (r2) setTimeout(() => r2.classList.remove('spin'), 450); } };
     if (prev && prev !== st) {
-      if (st === 'confirmed') { H.play('homie_tap'); H.haptic('success'); }
-      if (st === 'ready') { H.play('homie_ready'); H.haptic('ready'); }
+      if (st === 'confirmed') { H.play('homie_tap'); H.haptic('success'); H.burst($('#hs'), 'order'); }
+      if (st === 'ready') { H.play('homie_ready'); H.haptic('ready'); H.burst($('#hs'), 'order'); }
       if (st === 'collected') { H.play('homie_ok'); H.haptic('success'); }
       if (['declined', 'expired'].includes(st)) H.haptic('warning');
     }
     const cb = $('[data-a=cancel]', a); if (cb) cb.onclick = async () => {
       const v = await H.dialog({ title: 'Cancel this plate?', sub: "You'll get a full refund because the kitchen hasn't closed yet.", buttons: [{ label: 'Keep my plate', value: 0 }, { label: 'Cancel plate', kind: 'dangertext', value: 1 }] });
-      if (v) try { await H.api('POST', `/orders/${o.id}/cancel`); render(orderPage, p); } catch (e) { H.err(e); render(orderPage, p); }
+      if (v) try { await H.api('POST', `/orders/${o.id}/cancel`); orderPage(p, 'silent'); } catch (e) { H.err(e); orderPage(p, 'silent'); }
     };
     const rb = $('[data-a=rate]', a); if (rb) rb.onclick = () => feedback(o);
     $$('[data-a=again]', a).forEach(b => b.onclick = () => reorder(o.id, 'orders tab'));
     if (st === 'ready') wirePickup(o, a);
     if ($('#alts')) alternatives(o.kitchen.id);
     if (st === 'collected' && !o.feedback && prev === 'ready') { /* fresh collect; ask later */ }
-    refreshFn = () => render(orderPage, p);
-    every(30000, () => { if (st === 'waiting' || st === 'confirmed') render(orderPage, p); });
+    S.curOrderStatus = st;
+    refreshFn = () => orderPage(p, 'silent');
+    if (!isSilent) every(20000, () => { if (['waiting', 'confirmed', 'cooking', 'ready'].includes(S.curOrderStatus)) orderPage(p, 'silent'); });
   }
   function pickupCard(o) {
-    return `<div class="card mt24 center"><div class="label">Your pickup code</div><div class="codebig mt8">${o.code.split('').join(' ')}</div><p class="caption">Show this to ${esc(o.kitchen.cook)} when you collect.</p></div>
-      <div class="mt16">${o.arrivedAt ? `<button class="btn accent" disabled>${I('check-circle')} ${esc(o.kitchen.cook)} knows you're here.</button>` : `<button class="btn accent" data-a="here">I'm here</button>`}</div>
+    return `<div class="ticket mt24"><div class="label row center gap4" style="justify-content:center">${I('ticket', 'fill')} Your pickup code</div><div class="codebig mt8">${o.code.split('').join(' ')}</div><div class="t-dash"></div><p class="caption" style="margin:0">Show this to <b>${esc(o.kitchen.cook)}</b> when you collect.</p></div>
+      <div class="mt16">${o.arrivedAt ? `<button class="btn accent" disabled>${I('check-circle', 'fill')} ${esc(o.kitchen.cook)} knows you're here.</button>` : `<button class="btn accent" data-a="here">${I('hand-waving', 'fill')} I'm here</button>`}</div>
       <div class="row mt12"><a class="btn secondary grow" href="https://www.google.com/maps/dir/?api=1&destination=${o.kitchen.lat},${o.kitchen.lng}" target="_blank" rel="noopener">${I('navigation-arrow')} Get directions</a><button class="btn secondary grow" data-a="sharecode">${I('whatsapp-logo')} Share code</button></div>`;
   }
   function wirePickup(o, a) {
-    const h = $('[data-a=here]', a); if (h) h.onclick = e => H.busy(e.target, async () => { try { await H.api('POST', `/orders/${o.id}/here`); H.haptic('success'); render(orderPage, { id: o.id }); } catch (x) { H.err(x); } });
-    $('[data-a=sharecode]', a).onclick = () => { H.event('code_shared', {}); H.share(`Hi! Please collect my plate from ${o.kitchen.name}, ${o.kitchen.area}. Pickup code: ${o.code}. Thanks! – ${S.user.name}, via Homie`); };
+    const h = $('[data-a=here]', a); if (h) h.onclick = e => H.busy(e.target, async () => { try { await H.api('POST', `/orders/${o.id}/here`); H.haptic('success'); orderPage({ id: o.id }, 'silent'); } catch (x) { H.err(x); } });
+    $('[data-a=sharecode]', a).onclick = () => { H.event('code_shared', {}); H.share(`Hi! Please collect my plate from ${o.kitchen.name}, ${o.kitchen.area}. Pickup code: ${o.code}. Thanks! – ${(S.user && S.user.name) || 'Customer'}, via Homie`); };
   }
   async function alternatives(exclude) {
     try {
@@ -571,45 +806,90 @@
       const r = await H.api('POST', `/orders/${id}/reorder`, { source });
       const k = await H.api('GET', `/kitchens/${r.cookId}?${q()}`);
       const sl = k.slots.find(s => s.date === r.date && s.meal === r.meal);
-      S.cart = { cookId: k.id, kitchenName: k.kitchenName, cook: k.cook, face: k.face, area: k.area, distanceKm: k.distanceKm, slotKey: sl.key, slotLabel: sl.label, date: sl.date, meal: sl.meal, slotId: null, items: [] };
-      r.items.forEach(i => { const d = sl.dishes.find(x => x.id === i.dishId); if (!d) return; const unit = d.price + (i.extras || []).reduce((a, e) => a + e.price * e.qty, 0); S.cart.items.push({ key: Math.random(), dishId: d.id, name: d.name, veg: d.veg, price: d.price, unit, qty: Math.min(i.qty, d.left), choices: i.choices, extras: i.extras, note: i.note }); });
+      if (!sl) { H.toast(`${k.kitchenName} isn't taking orders right now.`); return; }
+      const nextCart = { cookId: k.id, kitchenName: k.kitchenName, cook: k.cook, face: k.face, area: k.area, distanceKm: k.distanceKm, slotKey: sl.key, slotLabel: sl.label, date: sl.date, meal: sl.meal, slotId: null, items: [] };
+      r.items.forEach(i => {
+        const d = sl.dishes.find(x => x.id === i.dishId);
+        if (!d || d.left <= 0) return;
+        const unit = d.price + (i.extras || []).reduce((a, e) => a + e.price * e.qty, 0);
+        const key = d.id + '|' + (i.choices || []).join(',') + '|' + (i.extras || []).map(e => e.name + e.qty).join(',') + '|' + (i.note || '');
+        nextCart.items.push({ key, dishId: d.id, name: d.name, veg: d.veg, price: d.price, unit, qty: Math.min(i.qty, d.left, 3), choices: i.choices || [], extras: i.extras || [], note: i.note || '' });
+      });
+      if (!nextCart.items.length) { H.toast('Sorry, those plates are sold out for the next slot.'); return; }
+      S.cart = nextCart;
       save(); H.nav('/plate');
     } catch (e) { H.err(e); }
   }
 
   /* ---------- C-13 Orders ---------- */
-  async function orders() {
+  const emptyPlatesHTML = (showLogin) => `<div class="empty-plates">
+    <div class="ep-stage">
+      <img class="ep-img" src="img/empty-no-plates.jpg" alt="Smiling Homie cooking pot mascot waving">
+      <div class="ep-bubble">Order a <i class="ph-fill ph-heart eh"></i><br>homely meal!</div>
+    </div>
+    <h2>No plates yet.</h2>
+    <p>Your first home-cooked meal is just a few taps away.</p>
+    <button type="button" class="ep-cta" data-a="find">Find a kitchen ${I('arrow-right').replace('ph-arrow-right', 'ph-arrow-right" style="font-size:17px')}</button>
+    ${showLogin ? `<button class="btn text mt12" data-a="login">I've ordered before. Log in</button>` : ''}
+  </div>`;
+  async function orders(p, silent) {
     if (!S.user) {
-      shell(`<div class="screen"><div class="topbar"><span class="title">Orders</span></div><div class="empty">${H.ill('thali')}<h2>No plates yet.</h2><p class="body">Your first home-cooked meal is a few taps away.</p><button class="btn primary mt16" data-a="find" style="width:auto">Find a kitchen</button><button class="btn text" data-a="login">I've ordered before. Log in</button></div></div>`, '/orders');
-      $('[data-a=find]').onclick = () => H.nav('/kitchens'); $('[data-a=login]').onclick = async () => { if (await ensureLogin(null, true)) render(orders); };
+      shell(`<div class="screen"><div class="topbar"><span class="title">Orders</span>${refreshBtn()}${bell()}</div>${emptyPlatesHTML(true)}</div>`, '/orders', !!silent);
+      const a = app(); wireBell(a);
+      const rf = $('[data-a=refresh]', a);
+      if (rf) rf.onclick = () => { rf.classList.add('spin'); setTimeout(() => rf.classList.remove('spin'), 450); };
+      $('[data-a=find]', a).onclick = () => H.nav('/kitchens');
+      $('[data-a=login]', a).onclick = async () => { if (await ensureLogin(null, true)) orders(p, true); };
       return;
     }
     const d = await H.api('GET', '/orders');
     S.activeCount = d.active.length;
     const stLabel = { waiting: ['Waiting for cook', 'count'], confirmed: ['Confirmed', 'green'], cooking: ['Cooking', 'green'], ready: ['Ready for pickup', 'sun'], collected: ['Collected', 'green'], declined: ['Not accepted', 'pink'], expired: ['No reply', 'pink'], cancelled: ['Cancelled', 'grey'], missed: ['Missed pickup', 'pink'] };
     const pill = s => `<span class="pill ${stLabel[s][1]}">${stLabel[s][0]}</span>`;
-    shell(`<div class="screen"><div class="topbar"><span class="title">Orders</span>${bell()}</div>
-      ${d.active.map(o => `<div class="card tap mb12" data-o="${o.id}"><div class="row between"><h3>${esc(o.kitchen.name)}</h3>${pill(o.status)}</div><div class="body mt4">${esc(o.items.map(i => i.name + ' × ' + i.qty).join(', '))}</div><div class="body mt4">${esc(o.dayLabel)}, ${esc(o.slotLabel)}</div></div>`).join('')}
-      ${d.feedbackDue.map(o => `<div class="card mb12" style="background:var(--butter-soft)"><div class="row between gap12"><div class="grow"><div class="label">How was your plate from ${esc(o.kitchen.name)}?</div></div><button class="btn small primary" data-fb="${o.id}">Tell us</button></div></div>`).join('')}
-      ${d.past.length ? `<h2 class="mt24 mb12">Past orders</h2>${d.past.map(o => `<div class="card mb12"><div class="row between tap" data-o="${o.id}"><div class="grow"><div class="caption">${esc(o.dayLabel)} · ${esc(o.meal)}</div><h3 class="mt4">${esc(o.kitchen.name)}</h3><div class="body mt4">${esc(o.items.map(i => i.name).join(', '))}</div></div><div class="col" style="align-items:flex-end">${pill(o.status)}<span class="price">${H.rupees(o.total)}</span></div></div><button class="btn secondary small mt12" data-again="${o.id}">Order again</button></div>`).join('')}` : ''}
-      ${!d.active.length && !d.past.length ? `<div class="empty">${H.ill('thali')}<h2>No plates yet.</h2><p class="body">Your first home-cooked meal is a few taps away.</p><button class="btn primary mt16" data-a="find" style="width:auto">Find a kitchen</button></div>` : ''}</div>`, '/orders');
+    shell(`<div class="screen"><div class="topbar"><span class="title">Orders</span>${refreshBtn()}${bell()}</div>
+      ${d.active.length ? `<div class="sec-head mt8 mb8"><h2>${I('clock-countdown', 'fill')} Active now</h2><span class="pill sun">${d.active.length}</span></div>` : ''}
+      ${d.active.map(o => `<div class="card tap mb12" data-o="${o.id}"><div class="row gap12"><span class="ic-tile ${o.status === 'ready' ? 'sun' : 'green'}">${I(o.status === 'ready' ? 'bag' : o.status === 'cooking' ? 'cooking-pot' : o.status === 'confirmed' ? 'check-circle' : 'hourglass-medium', 'fill')}</span><div class="grow" style="min-width:0"><div class="row between gap8"><h3 class="ellipsis">${esc(o.kitchen.name)}</h3>${pill(o.status)}</div><div class="body mt4 ellipsis">${esc(o.items.map(i => i.name + ' × ' + i.qty).join(', '))}</div><div class="caption mt4">${esc(o.dayLabel)}, ${esc(o.slotLabel)}</div></div></div></div>`).join('')}
+      ${d.feedbackDue.map(o => `<div class="card mb12" style="background:linear-gradient(135deg,#FFF8E1,#FFF1CC);border-color:rgba(247,177,39,.5)"><div class="row between gap12"><span class="ic-tile sun">${I('heart', 'fill')}</span><div class="grow"><div class="label">How was your plate from ${esc(o.kitchen.name)}?</div></div><button class="btn small primary" data-fb="${o.id}">Tell us</button></div></div>`).join('')}
+      ${d.past.length ? `<div class="sec-head mt24 mb12"><h2>${I('clock-counter-clockwise')} Past orders</h2><span class="caption">${d.past.length} total</span></div>${d.past.map(o => `<div class="card mb12"><div class="row between tap gap12" data-o="${o.id}"><span class="ic-tile leaf">${I(o.status === 'collected' ? 'check-circle' : 'receipt', 'fill')}</span><div class="grow" style="min-width:0"><div class="caption">${esc(o.dayLabel)} · ${esc(o.meal)}</div><h3 class="mt4 ellipsis">${esc(o.kitchen.name)}</h3><div class="body mt4 ellipsis">${esc(o.items.map(i => i.name).join(', '))}</div></div><div class="col" style="align-items:flex-end;gap:4px">${pill(o.status)}<span class="price">${H.rupees(o.total)}</span></div></div><button class="btn secondary small mt12" data-again="${o.id}">${I('arrow-counter-clockwise')} Order again</button></div>`).join('')}` : ''}
+      ${!d.active.length && !d.past.length ? emptyPlatesHTML(false) : ''}</div>`, '/orders', !!silent);
     const a = app(); wireBell(a);
+    const rf = $('[data-a=refresh]', a);
+    if (rf) rf.onclick = async () => { rf.classList.add('spin'); try { await orders(p, true); } finally { const r2 = $('[data-a=refresh]'); if (r2) setTimeout(() => r2.classList.remove('spin'), 450); } };
     $$('[data-o]', a).forEach(c => c.onclick = () => H.nav('/order/' + c.dataset.o));
     $$('[data-fb]', a).forEach(b => b.onclick = async () => feedback(await H.api('GET', '/orders/' + b.dataset.fb)));
     $$('[data-again]', a).forEach(b => b.onclick = () => reorder(b.dataset.again, 'orders tab'));
     const f = $('[data-a=find]', a); if (f) f.onclick = () => H.nav('/kitchens');
-    refreshFn = () => { if (!$('.sheet')) render(orders); };
+    refreshFn = () => { if (!$('.sheet')) orders(p, true); };
+    if (!silent) every(20000, () => { if (!$('.sheet')) orders(p, true); });
   }
 
   /* ---------- C-14 Favourites ---------- */
+  const emptyFavsHTML = () => `<div class="empty-plates">
+    <div class="ep-stage">
+      <img class="ep-img" src="img/empty-favs.jpg" alt="Smiling terracotta cooking pot mascot hugging a heart">
+      <div class="ep-bubble" style="text-align:center"><i class="ph-fill ph-cooking-pot" style="color:#E07A3F;font-size:15px"></i><br>Save your<br>favourite kitchens!</div>
+    </div>
+    <h2>Save the kitchens you love.</h2>
+    <p>Tap the heart on any kitchen and we'll tell you when it posts a menu.</p>
+    <button type="button" class="ep-cta" data-a="explore">Explore kitchens ${I('arrow-right').replace('ph-arrow-right', 'ph-arrow-right" style="font-size:17px')}</button>
+  </div>`;
   async function favs() {
-    const empty = `<div class="empty">${H.ill('pot')}<h2>Save the kitchens you love.</h2><p class="body">Tap the heart on any kitchen and we'll tell you when it posts a menu.</p></div>`;
-    if (!S.user) return shell(`<div class="screen"><div class="topbar"><span class="title">Favourites</span></div>${empty}</div>`, '/favs');
+    if (!S.user) {
+      shell(`<div class="screen"><div class="topbar"><span class="title">Favourites</span>${bell()}</div>${emptyFavsHTML()}</div>`, '/favs');
+      const a = app(); wireBell(a);
+      $('[data-a=explore]', a).onclick = () => H.nav('/kitchens');
+      return;
+    }
     const list = await H.api('GET', '/favs?' + q());
-    shell(`<div class="screen"><div class="topbar"><span class="title">Favourites</span>${bell()}</div>${list.length ? `<div class="list-in">${list.map(k => `<div class="card tap row gap12 mb12" data-k="${k.id}"><img class="thumb" src="${esc(k.hero)}" alt=""><div class="grow"><h3>${esc(k.kitchenName)}</h3><div class="body">${esc(k.cook)} · ${H.km(k.distanceKm)}</div><div class="label mt4 ${k.openNow ? 'ok' : 'muted'}">${esc(k.statusLine)}</div></div><button class="heartbtn on" style="position:static" data-fav="${k.id}" aria-label="Remove from favourites">${I('heart', 'fill')}</button></div>`).join('')}</div>` : empty}</div>`, '/favs');
+    shell(`<div class="screen"><div class="topbar"><span class="title">Favourites</span>${bell()}</div>${list.length ? `<div class="list-in">${list.map(k => `<div class="card tap row gap12 mb12" data-k="${k.id}"><img class="thumb" src="${esc(k.hero)}" alt=""><div class="grow"><h3>${esc(k.kitchenName)}</h3><div class="body">${esc(k.cook)} · ${H.km(k.distanceKm)}</div><div class="label mt4 ${k.openNow ? 'ok' : 'muted'}">${esc(k.statusLine)}</div></div><button class="heartbtn on" style="position:static" data-fav="${k.id}" aria-label="Remove from favourites">${I('heart', 'fill')}</button></div>`).join('')}</div>` : emptyFavsHTML()}</div>`, '/favs');
     const a = app(); wireBell(a);
+    const ex = $('[data-a=explore]', a); if (ex) ex.onclick = () => H.nav('/kitchens');
     $$('[data-k]', a).forEach(c => c.onclick = e => { if (!e.target.closest('.heartbtn')) H.nav('/k/' + c.dataset.k); });
-    $$('.heartbtn', a).forEach(b => b.onclick = async () => { await toggleFav(b); render(favs); });
+    $$('.heartbtn', a).forEach(b => b.onclick = async () => {
+      await toggleFav(b);
+      const card = b.closest('[data-k]');
+      if (card) { card.style.transition = 'opacity .2s, transform .2s'; card.style.opacity = '0'; card.style.transform = 'scale(.96)'; setTimeout(() => { card.remove(); if (!$('[data-k]', a)) { $('.screen', a).innerHTML = `<div class="topbar"><span class="title">Favourites</span>${bell()}</div>${emptyFavsHTML()}`; wireBell(a); const ex2 = $('[data-a=explore]', a); if (ex2) ex2.onclick = () => H.nav('/kitchens'); } }, 200); }
+    });
   }
 
   /* ---------- C-15 Profile ---------- */

@@ -8,35 +8,43 @@
   H.$ = (s, r) => (r || document).querySelector(s);
   H.$$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 
-  /* ---------- storage (safe) ---------- */
+  /* ---------- storage (safe; isolated in-memory inside /demo sandbox) ---------- */
+  function getDemoSandbox() { try { return (window.parent && window.parent !== window && window.parent.__homieDemoSandbox) || null; } catch (e) { return null; } }
   const mem = {};
   const LS = {
-    get(k) { try { return localStorage.getItem(k); } catch (e) { return mem[k] ?? null; } },
-    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { mem[k] = v; if (e && e.name === 'QuotaExceededError') H.toast && H.toast('Storage is full. Run the server version for photos.'); } },
-    del(k) { try { localStorage.removeItem(k); } catch (e) { delete mem[k]; } }
+    get(k) { const sb = getDemoSandbox(); if (sb) return sb.getStore(k); try { return localStorage.getItem(k); } catch (e) { return mem[k] ?? null; } },
+    set(k, v) { const sb = getDemoSandbox(); if (sb) { sb.setStore(k, v); return; } try { localStorage.setItem(k, v); } catch (e) { mem[k] = v; if (e && e.name === 'QuotaExceededError') H.toast && H.toast('Storage is full. Run the server version for photos.'); } },
+    del(k) { const sb = getDemoSandbox(); if (sb) { sb.delStore(k); return; } try { localStorage.removeItem(k); } catch (e) { delete mem[k]; } }
   };
   H.store = LS;
 
   /* ---------- API ---------- */
   let core = null, bc = null; const listeners = new Set();
   H.role = document.body.dataset.role;
-  H.token = () => LS.get('homie.token.' + H.role);
-  H.setToken = t => t ? LS.set('homie.token.' + H.role, t) : LS.del('homie.token.' + H.role);
+  H.token = () => { const sb = getDemoSandbox(); return sb ? sb.getToken(H.role) : LS.get('homie.token.' + H.role); };
+  H.setToken = t => { const sb = getDemoSandbox(); if (sb) { sb.setToken(H.role, t); return; } t ? LS.set('homie.token.' + H.role, t) : LS.del('homie.token.' + H.role); };
   H.init = async function () {
-    try {
-      const ctl = new AbortController(); setTimeout(() => ctl.abort(), 1500);
-      const r = await fetch('/api/ping', { signal: ctl.signal });
-      if (r.ok) { const j = await r.json(); if (j.ok) H.mode = 'server'; }
-    } catch (e) { }
-    if (H.mode === 'local') {
-      try { bc = new BroadcastChannel('homie'); bc.onmessage = e => deliver(e.data); } catch (e) { }
-      core = C.createCore({
-        load: () => { const raw = LS.get('homie.db'); try { return raw ? JSON.parse(raw) : null; } catch (e) { return null; } },
-        save: s => LS.set('homie.db', JSON.stringify(s)),
-        emit: evt => { deliver(evt); try { bc && bc.postMessage(evt); } catch (e) { } },
-        mode: 'local'
-      });
-      setInterval(() => core.tick(), 10000);
+    const sb = getDemoSandbox();
+    if (sb) {
+      // Isolated per-tab sandbox inside /demo: never hits server /admin/reset or real localStorage
+      H.mode = 'local';
+      core = sb.getCore();
+    } else {
+      try {
+        const ctl = new AbortController(); setTimeout(() => ctl.abort(), 1500);
+        const r = await fetch('/api/ping', { signal: ctl.signal });
+        if (r.ok) { const j = await r.json(); if (j.ok) H.mode = 'server'; }
+      } catch (e) { }
+      if (H.mode === 'local') {
+        try { bc = new BroadcastChannel('homie'); bc.onmessage = e => deliver(e.data); } catch (e) { }
+        core = C.createCore({
+          load: () => { const raw = LS.get('homie.db'); try { return raw ? JSON.parse(raw) : null; } catch (e) { return null; } },
+          save: s => LS.set('homie.db', JSON.stringify(s)),
+          emit: evt => { deliver(evt); try { bc && bc.postMessage(evt); } catch (e) { } },
+          mode: 'local'
+        });
+        setInterval(() => core.tick(), 10000);
+      }
     }
     H.meta = await H.api('GET', '/meta');
     window.addEventListener('online', () => H.offline(false)); window.addEventListener('offline', () => H.offline(true));
@@ -44,16 +52,21 @@
     document.addEventListener('pointerdown', H.unlockAudio, { once: true });
     if (H.mode === 'local' && LS.get('homie.reduce') === '1') document.body.classList.add('reduce');
   };
+  const isDataMutation = (m, p) => m !== 'GET' && !/^\/(events|notes\/read|auth\/otp|auth\/verify|locate|cook\/orders\/[^/]+\/cooked)(\?|$)/.test(p);
   H.api = async function (method, path, body) {
+    const sb = getDemoSandbox();
+    if (sb && core && core !== sb.getCore()) return new Promise(() => { });
     let r;
     if (H.mode === 'server') {
       try {
         const res = await fetch('/api' + path, { method, headers: Object.assign({ 'Content-Type': 'application/json' }, H.token() ? { Authorization: 'Bearer ' + H.token() } : {}), body: body ? JSON.stringify(body) : undefined });
         r = { status: res.status, data: await res.json() };
+        if (r.status === 200 && isDataMutation(method, path) && inDemoHost()) H.broadcastDemoChange();
       } catch (e) { r = { status: 0, data: { error: navigator.onLine ? "We couldn't load this. Try again." : "No internet. We'll reconnect as soon as we can." } }; }
     } else r = await core.api(method, path, body ? JSON.parse(JSON.stringify(body)) : null, H.token());
+    if (sb && core && core !== sb.getCore()) return new Promise(() => { });
     if (r.status !== 200) {
-      if (r.status === 401 && H.token()) { H.setToken(null); H.onLogout && H.onLogout(); }
+      if (r.status === 401 && H.token() && !sb) { H.setToken(null); H.onLogout && H.onLogout(); }
       const e = new Error(r.data.error || "We couldn't load this. Try again."); e.status = r.status; e.data = r.data; throw e;
     }
     return r.data;
@@ -63,19 +76,44 @@
   H.anonId = () => { let a = LS.get('homie.anon'); if (!a) { a = 'anon-' + Math.random().toString(36).slice(2, 10); LS.set('homie.anon', a); } return a; };
 
   /* ---------- live updates ---------- */
-  let es = null, myId = null;
+  let es = null, myId = null, demoBC = null, sbUnsub = null;
+  function inDemoHost() { try { return window.parent && window.parent !== window && !!window.parent.__homieDemo; } catch (e) { return false; } }
+  function getDemoBC() {
+    if (!demoBC && 'BroadcastChannel' in window) {
+      demoBC = new BroadcastChannel('homie_demo_evt');
+      demoBC.onmessage = e => deliver(e.data);
+    }
+    return demoBC;
+  }
   function deliver(evt) {
     if (!evt) return;
     if (evt.to !== '*' && evt.to !== myId) return;
+    if (evt.roles && !evt.roles.includes(H.role)) return;
     listeners.forEach(fn => { try { fn(evt); } catch (e) { console.error(e); } });
   }
   H.listen = function (userId, fn) {
     myId = userId; listeners.clear(); listeners.add(fn);
+    const sb = getDemoSandbox();
+    if (sb) {
+      if (sbUnsub) { sbUnsub(); sbUnsub = null; }
+      sbUnsub = sb.subscribe(deliver);
+      return;
+    }
     if (H.mode === 'server') {
-      if (es) es.close();
+      if (es) { es.close(); es = null; }
+      if (inDemoHost()) {
+        // Avoid exhausting the browser's 6-connection HTTP/1.1 limit across 3 iframes in /demo
+        getDemoBC();
+        return;
+      }
       es = new EventSource('/api/stream?token=' + encodeURIComponent(H.token() || ''));
       es.onmessage = e => { try { deliver(JSON.parse(e.data)); } catch (x) { } };
     }
+  };
+  H.broadcastDemoChange = () => {
+    const sb = getDemoSandbox();
+    if (sb) { sb.emit({ to: '*', type: 'change' }); return; }
+    try { const ch = getDemoBC(); ch && ch.postMessage({ to: '*', type: 'change' }); } catch (e) { }
   };
   // keep server clock offset (demo clock) in sync
   H.syncClock = async () => { if (H.mode === 'server') { const m = await H.api('GET', '/ping'); H.offset = m.now - Date.now(); } };
@@ -101,29 +139,53 @@
   const SOUNDS = {
     homie_tap: t => { lid(t, .5); note(523.25, t + .12, .32, .22); note(783.99, t + .3, .38, .2); },
     homie_ready: t => { lid(t, .5); note(523.25, t + .12, .3, .22); note(783.99, t + .3, .3, .2); note(1046.5, t + .48, .5, .2); },
+    homie_order: t => { lid(t, .58); note(523.25, t + .1, .28, .2); note(659.25, t + .22, .28, .2); note(783.99, t + .34, .42, .22); note(1046.5, t + .48, .38, .12); },
+    homie_fav: t => { lid(t, .32); note(783.99, t + .07, .22, .16); note(987.77, t + .17, .3, .16); },
     homie_order_loud: t => { for (let r = 0; r < 2; r++) { const s = t + r * 0.95; lid(s, .9); note(523.25, s + .1, .3, .42, 'triangle'); note(783.99, s + .26, .3, .42, 'triangle'); note(1046.5, s + .42, .45, .42, 'triangle'); } },
     homie_ok: t => note(1318.5, t, .12, .12)
   };
   H.soundsOn = () => LS.get('homie.sounds.' + H.role) !== '0';
   H.play = function (name, force) {
-    if (!name || (!force && !H.soundsOn())) return;
-    try { H.unlockAudio(); SOUNDS[name] && SOUNDS[name](ac.currentTime + 0.02); } catch (e) { }
+    if (!name || (!force && !H.soundsOn()) || !SOUNDS[name]) return;
+    try {
+      H.unlockAudio();
+      if (!ac) return;
+      const run = () => { try { SOUNDS[name](ac.currentTime + 0.02); } catch (e) { } };
+      if (ac.state === 'suspended') ac.resume().then(run).catch(() => { });
+      else run();
+    } catch (e) { }
   };
   H.haptic = kind => { try { navigator.vibrate && navigator.vibrate({ light: 10, medium: 20, success: 35, warning: [30, 60, 30], ready: [40, 80, 40], order: [400, 120, 120, 120, 400] }[kind] || 10); } catch (e) { } };
 
-  /* ---------- the house (4.6.1) ---------- */
+  /* ---------- the house (matches the Homie logo: open rounded roof, nestled chimney, 2x2 window, heart steam swirl, warm arc) ---------- */
   const HEART = 'M0 6 C-7 0 -9 -6 -5 -9 C-2 -11 0 -9 0 -7 C0 -9 2 -11 5 -9 C9 -6 7 0 0 6Z';
+  const LOGO_HEART = 'M167 98 C166 90 175 84 186 76 C199 66 203 52 194 46 C185 40 175 47 171 57 C171 45 162 36 153 41 C143 47 146 63 158 75 C163 80 165 82 162 84';
   H.houseSVG = function (state, cls, anim) {
-    return `<div class="house ${cls || ''} s-${state} ${anim === false ? '' : 'anim draw'}" role="img" aria-label="${esc(H.houseLabel(state))}"><svg viewBox="0 0 240 240" aria-hidden="true">
-      <circle class="glow" cx="120" cy="150" r="46"/>
-      <g class="roofg"><path class="ln" d="M26 124 L112 64 Q120 58 128 64 L214 124"/><rect class="chim" x="160" y="50" width="20" height="36" rx="3"/></g>
-      <path class="ln" d="M52 112 V200 H188 V112"/>
-      <g class="steam"><path class="wisp w1" d="M170 44 c-7 -6 7 -12 0 -20"/><path class="wisp w2" d="M170 44 c7 -6 -7 -12 0 -20"/><path class="wisp w3" d="M170 30 c-9 -7 -12 -14 -7 -18 c3 -3 7 -1 7 3 c0 -4 4 -6 7 -3 c5 4 2 11 -7 18z"/></g>
-      <rect class="inside" x="95" y="125" width="50" height="50" rx="6"/>
-      <g class="win"><g class="lp"><rect class="pane" x="95" y="125" width="23" height="23" rx="5"/><rect class="pane" x="95" y="152" width="23" height="23" rx="5"/></g>
-      <g class="rp"><rect class="pane" x="122" y="125" width="23" height="23" rx="5"/><rect class="pane" x="122" y="152" width="23" height="23" rx="5"/></g></g>
-      <g transform="translate(120 146) scale(2.2)"><path class="hrt bh" d="${HEART}"/></g>
-      <g transform="translate(120 130)"><path class="hrt sh sh1" d="${HEART}"/><path class="hrt sh sh2" d="${HEART}"/><path class="hrt sh sh3" d="${HEART}"/></g>
+    return `<div class="house ${cls || ''} s-${state} ${anim === false ? '' : 'anim draw'}" role="img" aria-label="${esc(H.houseLabel(state))}"><svg viewBox="0 0 240 220" aria-hidden="true">
+      <circle class="glow" cx="120" cy="140" r="46"/>
+      <g class="steam">
+        <path class="wisp w1" d="M167 100 C164 90 173 83 169 72"/>
+        <path class="wisp w2" d="M167 100 C174 91 163 81 171 67"/>
+        <path class="lheart" d="${LOGO_HEART}"/>
+      </g>
+      <g class="roofg">
+        <rect class="chim" x="155" y="102" width="24" height="32" rx="6"/>
+        <path class="ln roof" d="M36 146 Q41 148 49 143 L109 107 Q120 100 131 107 L191 143 Q199 148 204 146"/>
+      </g>
+      <path class="arc" d="M54 196 Q120 174 186 196"/>
+      <rect class="inside" x="99" y="124" width="42" height="42" rx="7"/>
+      <g class="win">
+        <g class="lp">
+          <rect class="pane" x="99" y="124" width="18" height="18" rx="4.5"/>
+          <rect class="pane" x="99" y="148" width="18" height="18" rx="4.5"/>
+        </g>
+        <g class="rp">
+          <rect class="pane" x="123" y="124" width="18" height="18" rx="4.5"/>
+          <rect class="pane" x="123" y="148" width="18" height="18" rx="4.5"/>
+        </g>
+      </g>
+      <g transform="translate(120 144) scale(2)"><path class="hrt bh" d="${HEART}"/></g>
+      <g transform="translate(120 128)"><path class="hrt sh sh1" d="${HEART}"/><path class="hrt sh sh2" d="${HEART}"/><path class="hrt sh sh3" d="${HEART}"/></g>
     </svg></div>`;
   };
   H.houseLabel = s => ({ waiting: 'Waiting for the cook. Window is dark.', confirmed: 'Confirmed. Window is lit.', cooking: 'Cooking. Steam is rising.', ready: 'Ready. Window is open.', collected: 'Collected. Window is lit.', declined: 'Not accepted. Window is dark.' }[s] || 'Homie');
@@ -314,4 +376,25 @@
   };
   H.copy = async t => { try { await navigator.clipboard.writeText(t); H.toast('Copied'); } catch (e) { H.toast(t); } };
   H.devHint = code => code ? `<div class="demo-hint mt12">${H.icon('info')} Demo mode, no SMS sent. Your code is <span class="kbd">${esc(code)}</span></div>` : '';
+  /* Delighter: subtle heart/sparkle burst from an element */
+  H.burst = function (el, kind) {
+    if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const r = el.getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const glyphs = kind === 'fav' ? ['❤', '✨', '❤', '💛', '✨'] : ['✨', '🎉', '💛', '🌿', '✨', '🧡'];
+    glyphs.forEach((g, i) => {
+      const sp = document.createElement('span');
+      sp.className = 'h-burst';
+      sp.textContent = g;
+      const ang = (Math.PI * 2 * i) / glyphs.length + (Math.random() - .5) * .4;
+      const dist = 34 + Math.random() * 28;
+      sp.style.left = (cx - 8) + 'px';
+      sp.style.top = (cy - 8) + 'px';
+      sp.style.setProperty('--dx', Math.round(Math.cos(ang) * dist) + 'px');
+      sp.style.setProperty('--dy', Math.round(Math.sin(ang) * dist - 14) + 'px');
+      sp.style.setProperty('--rot', Math.round((Math.random() - .5) * 90) + 'deg');
+      document.body.appendChild(sp);
+      setTimeout(() => sp.remove(), 800);
+    });
+  };
 })();
