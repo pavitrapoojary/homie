@@ -80,7 +80,7 @@
   /* ---------- K-01 Language ---------- */
   function language() {
     shell(`<div class="screen" style="min-height:100dvh;display:flex;flex-direction:column;justify-content:center">
-      <div class="center"><img src="img/logo-sm.png" alt="homie" style="width:180px;margin:0 auto"></div>
+      <div class="center"><img src="img/logo-sm.png" alt="homie" style="width:280px;max-width:78%;margin:0 auto;mix-blend-mode:multiply"></div>
       <h1 class="center mt24">Choose your language</h1><h1 class="center">अपनी भाषा चुनें</h1>
       <div class="col gap12 mt32"><button class="btn primary" style="height:64px;font-size:20px" data-l="en">English</button><button class="btn primary" style="height:64px;font-size:20px" data-l="hi">हिन्दी</button></div></div>`);
     $$('[data-l]').forEach(b => b.onclick = () => { LANG = b.dataset.l; H.store.set('homie.k.lang', LANG); if (S.user) H.api('PATCH', '/cook/me', { lang: LANG }); H.unlockAudio(); S.user ? routeByStatus(true) : H.nav('/join', true); });
@@ -204,7 +204,7 @@
     const headerHtml = () => `<div class="onb-head">
       <div class="row between" style="align-items:center">
         <div class="row gap8" style="align-items:center">
-          ${step > (loggedInDraft ? 1 : 0) ? `<button type="button" class="onb-back" data-a="back" aria-label="Back">${I('arrow-left')}</button>` : `<img src="img/logo-sm.png" alt="homie" style="height:24px;width:auto">`}
+          ${step > (loggedInDraft ? 1 : 0) ? `<button type="button" class="onb-back" data-a="back" aria-label="Back">${I('arrow-left')}</button>` : `<img src="img/logo-sm.png" alt="homie" style="height:52px;width:auto;mix-blend-mode:multiply">`}
           <span class="onb-step-lbl">Step ${step + 1} of 4</span>
         </div>
         <button type="button" class="onb-lang" data-a="lang">${I('translate')} ${LANG === 'hi' ? 'EN' : 'हिन्दी'}</button>
