@@ -136,13 +136,14 @@
       border-color: rgba(232, 225, 200, .9);
     }
     .hdr-in {
+      position: relative;
       max-width: 1240px;
       height: 100%;
       margin: 0 auto;
       padding: 0 32px;
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      justify-content: flex-end;
       gap: 20px;
     }
     .hdr-logo {
@@ -694,6 +695,501 @@
       .faq-search { max-width: none; }
       .faq-wa-card { flex-direction: column; align-items: flex-start; }
       .faq-wa-mascot { display: none; }
+    }
+
+    /* ---------- Top Nav Text Wordmark + Tiny Filled Red Heart ---------- */
+    .hdr-brand {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      display: inline-flex;
+      align-items: baseline;
+      gap: 4px;
+      text-decoration: none;
+      line-height: 1;
+      transition: transform .18s ease;
+      white-space: nowrap;
+    }
+    .hdr-brand-txt {
+      font: 400 34px/1 'Pacifico', cursive;
+      color: #243B1B;
+      letter-spacing: 0.2px;
+      transition: font-size .2s ease;
+    }
+    .hdr.scrolled .hdr-brand-txt { font-size: 28px; }
+    .hdr-brand-heart {
+      width: 14px;
+      height: 14px;
+      transform: translateY(-14px);
+      transform-origin: center;
+      flex-shrink: 0;
+    }
+    .hdr-brand:hover .hdr-brand-heart {
+      animation: heartTinyBounce .52s cubic-bezier(.25, 1.5, .5, 1);
+    }
+    @keyframes heartTinyBounce {
+      0%, 100% { transform: translateY(-14px) scale(1); }
+      30% { transform: translateY(-20px) scale(1.28); }
+      55% { transform: translateY(-13px) scale(.92); }
+      78% { transform: translateY(-16px) scale(1.1); }
+    }
+    @media (max-width: 900px) {
+      .hdr-brand-txt { font-size: 28px; }
+      .hdr.scrolled .hdr-brand-txt { font-size: 25px; }
+      .hdr-brand-heart { width: 12px; height: 12px; transform: translateY(-11px); }
+    }
+    @media (max-width: 640px) {
+      .hdr-in { justify-content: space-between; }
+      .hdr-brand { position: static; transform: none; }
+    }
+
+    /* ---------- New Editorial Hero Stage (.hero-v2) ---------- */
+    .hero-v2 {
+      position: relative;
+      background:
+        radial-gradient(circle at 16% 24%, rgba(252, 233, 159, .36) 0%, transparent 45%),
+        #FDF9E7;
+      overflow: hidden;
+      padding: 22px 0 0;
+      min-height: 590px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* ---------- Original Homie Logo with Shiny Sparkle Aura ---------- */
+    .v2-logo-stage {
+      position: relative;
+      width: 320px;
+      height: 240px;
+      display: grid;
+      place-items: center;
+      margin-left: -8px;
+      transform: translateY(10px);
+    }
+    .v2-logo-aura {
+      position: absolute;
+      inset: -14px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 50% 48%, rgba(255, 224, 130, .48) 0%, rgba(247, 177, 39, .18) 38%, transparent 70%);
+      filter: blur(8px);
+      animation: logoAuraPulse 3.8s ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes logoAuraPulse {
+      0%, 100% { transform: scale(.94); opacity: .72; }
+      50%      { transform: scale(1.06); opacity: 1; }
+    }
+    .v2-logo-shine-wrap {
+      position: relative;
+      width: 100%;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      border-radius: 24px;
+      padding: 10px 6px;
+    }
+    .v2-logo-shine-wrap::after {
+      content: '';
+      position: absolute;
+      top: -20%;
+      left: -65%;
+      width: 42%;
+      height: 140%;
+      background: linear-gradient(105deg, transparent 0%, rgba(255, 255, 255, 0) 28%, rgba(255, 255, 255, .62) 50%, rgba(255, 255, 255, 0) 72%, transparent 100%);
+      transform: skewX(-22deg);
+      animation: logoSheen 4.4s ease-in-out infinite;
+      pointer-events: none;
+      -webkit-mask-image: url('../img/logo-hero.png');
+      -webkit-mask-size: 288px auto;
+      -webkit-mask-position: center;
+      -webkit-mask-repeat: no-repeat;
+      mask-image: url('../img/logo-hero.png');
+      mask-size: 288px auto;
+      mask-position: center;
+      mask-repeat: no-repeat;
+    }
+    @keyframes logoSheen {
+      0%, 18%  { left: -65%; }
+      58%, 100% { left: 135%; }
+    }
+    .v2-orig-logo {
+      position: relative;
+      z-index: 1;
+      width: 288px;
+      max-width: 100%;
+      height: auto;
+      display: block;
+      filter: drop-shadow(0 6px 14px rgba(180, 126, 20, .14));
+      animation: logoFloatGentle 5s ease-in-out infinite;
+    }
+    @keyframes logoFloatGentle {
+      0%, 100% { transform: translateY(0); }
+      50%      { transform: translateY(-4px); }
+    }
+    .v2-sparkle {
+      position: absolute;
+      z-index: 3;
+      pointer-events: none;
+      opacity: 0;
+      transform-origin: center;
+      animation: logoTwinkle 2.8s ease-in-out infinite;
+    }
+    .v2-sparkle.s1 { top: 8px;  left: 34px;  width: 22px; height: 22px; animation-delay: 0s;    }
+    .v2-sparkle.s2 { top: -4px; right: 44px; width: 26px; height: 26px; animation-delay: .7s;   }
+    .v2-sparkle.s3 { top: 56%;  right: -2px; width: 18px; height: 18px; animation-delay: 1.3s;  }
+    .v2-sparkle.s4 { bottom: 18px; left: 8px; width: 17px; height: 17px; animation-delay: 1.9s; }
+    .v2-sparkle.s5 { bottom: 2px; right: 62px; width: 16px; height: 16px; animation-delay: 2.3s; }
+    @keyframes logoTwinkle {
+      0%, 100% { opacity: 0; transform: scale(.45) rotate(0deg); }
+      45%      { opacity: 1; transform: scale(1.08) rotate(22deg); }
+      70%      { opacity: .65; transform: scale(.85) rotate(40deg); }
+    }
+    @media (max-width: 960px) {
+      .v2-logo-stage {
+        width: 250px;
+        height: 190px;
+        margin: 0 auto;
+        transform: none;
+      }
+      .v2-orig-logo { width: 230px; }
+    }
+
+    /* Right sunlit brass thali bleeding cleanly into hero */
+    .v2-thali-wrap {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 44%;
+      height: 92%;
+      z-index: 1;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .v2-thali-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 55% 68%;
+      display: block;
+      -webkit-mask-image: linear-gradient(90deg, transparent 0%, transparent 10%, rgba(0,0,0,.22) 24%, rgba(0,0,0,.78) 42%, #000 62%),
+                          linear-gradient(180deg, rgba(0,0,0,.35) 0%, #000 18%, #000 84%, transparent 100%);
+      -webkit-mask-composite: source-in;
+      mask-image: linear-gradient(90deg, transparent 0%, transparent 10%, rgba(0,0,0,.22) 24%, rgba(0,0,0,.78) 42%, #000 62%),
+                  linear-gradient(180deg, rgba(0,0,0,.35) 0%, #000 18%, #000 84%, transparent 100%);
+      mask-composite: intersect;
+    }
+    /* Continuous BRIGHT heart-shaped curling steam (2 staggered plumes!) */
+    .heart-steam-svg {
+      position: absolute;
+      z-index: 3;
+      pointer-events: none;
+      overflow: visible;
+      filter: drop-shadow(0 0 8px rgba(255, 255, 255, .92));
+    }
+    .heart-steam-svg.hs-one {
+      right: 22.5%;
+      top: 19%;
+      width: 170px;
+      height: 210px;
+    }
+    .hs-curl {
+      fill: none;
+      stroke: #FFFFFF;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: 0;
+      stroke-dasharray: 440;
+      stroke-dashoffset: 440;
+      animation: steamToHeart 4.6s ease-in-out infinite;
+    }
+    .hs-curl.c2 {
+      filter: blur(4px);
+      stroke-width: 14;
+      animation-delay: .08s;
+    }
+    .hs-curl.c1 {
+      stroke-width: 6.5;
+      filter: blur(0.6px);
+    }
+    @keyframes steamToHeart {
+      0%   { stroke-dashoffset: 440; opacity: 0; transform: translateY(24px) scale(.86); }
+      18%  { opacity: .96; }
+      52%  { stroke-dashoffset: 0; opacity: 1; transform: translateY(0px) scale(1); }
+      80%  { stroke-dashoffset: 0; opacity: .78; transform: translateY(-18px) scale(1.06); }
+      100% { stroke-dashoffset: 0; opacity: 0; transform: translateY(-36px) scale(1.12); }
+    }
+    .hs-tiny-heart {
+      opacity: 0;
+      animation: tinyFloat 4.6s ease-in-out infinite;
+    }
+    @keyframes tinyFloat {
+      0%, 26% { opacity: 0; transform: translateY(8px) scale(.7); }
+      54% { opacity: 1; transform: translateY(-8px) scale(1.06); }
+      90%, 100% { opacity: 0; transform: translateY(-28px) scale(1.14); }
+    }
+
+    /* Emotional teared-up puppy-eye emoji */
+    .teary-emoji {
+      display: inline-block;
+      width: 50px;
+      height: 50px;
+      vertical-align: -10px;
+      margin-left: 6px;
+      overflow: visible;
+      filter: drop-shadow(0 4px 10px rgba(217, 150, 12, .28));
+      animation: tearyBounce 3.4s ease-in-out infinite;
+    }
+    @keyframes tearyBounce {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50%      { transform: translateY(-2px) scale(1.04); }
+    }
+    .teary-tear {
+      transform-box: fill-box;
+      transform-origin: center bottom;
+      animation: tearWellUp 2.8s ease-in-out infinite;
+    }
+    .teary-tear.t2 { animation-delay: .18s; }
+    @keyframes tearWellUp {
+      0%, 100% { transform: scaleY(.82) scaleX(.92) translateY(1px); opacity: .78; }
+      45%      { transform: scaleY(1.22) scaleX(1.12) translateY(-1.5px); opacity: 1; }
+      72%      { transform: scaleY(1.08) scaleX(1.04) translateY(-.5px); opacity: .95; }
+    }
+    .teary-glint {
+      animation: glintTwinkle 2.8s ease-in-out infinite;
+    }
+    @keyframes glintTwinkle {
+      0%, 100% { opacity: .9; }
+      50%      { opacity: 1; }
+    }
+    .teary-brow {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: browTender 2.8s ease-in-out infinite;
+    }
+    @keyframes browTender {
+      0%, 100% { transform: translateY(0); }
+      50%      { transform: translateY(-1px); }
+    }
+
+    /* Main 3-column hero inner grid */
+    .v2-grid {
+      position: relative;
+      z-index: 4;
+      max-width: 1320px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 26px 28px 10px;
+      display: grid;
+      grid-template-columns: 290px 1fr 270px;
+      gap: 12px;
+      align-items: center;
+    }
+    .v2-puppy-wrap {
+      position: relative;
+      width: 325px;
+      height: 325px;
+      margin-left: -20px;
+      transform: translateY(18px);
+    }
+    .v2-puppy-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      mix-blend-mode: multiply;
+      -webkit-mask-image: radial-gradient(circle at 50% 52%, #000 52%, transparent 80%);
+      mask-image: radial-gradient(circle at 50% 52%, #000 52%, transparent 80%);
+    }
+    .v2-center {
+      position: relative;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 10px 16px;
+      isolation: isolate;
+    }
+    .v2-center::before {
+      content: '';
+      position: absolute;
+      inset: -18px -44px -10px;
+      background: radial-gradient(ellipse at 52% 40%, rgba(253, 249, 231, .92) 0%, rgba(253, 249, 231, .72) 48%, transparent 78%);
+      z-index: -1;
+      pointer-events: none;
+    }
+    .v2-h1 {
+      margin: 0;
+      font: 400 clamp(34px, 3.85vw, 50px)/1.24 'Pacifico', cursive;
+      color: #1C3820;
+      letter-spacing: 0.2px;
+      text-shadow: 0 2px 14px rgba(253, 249, 231, .98), 0 0 28px rgba(253, 249, 231, .9);
+    }
+    .v2-sub {
+      margin: 10px 0 20px;
+      font: 600 clamp(17px, 1.55vw, 21px)/1.4 var(--ff-sans);
+      color: #262A22;
+      text-shadow: 0 1px 10px rgba(253, 249, 231, .95);
+    }
+    .v2-sub .v2-cook-word {
+      position: relative;
+      display: inline-block;
+      font: 400 clamp(25px, 2.35vw, 32px)/1.2 'Pacifico', cursive;
+      padding: 0 5px 2px;
+      color: #DC2626;
+      text-shadow: 0 2px 10px rgba(253, 249, 231, .95);
+    }
+    .v2-sub .v2-cook-word svg {
+      position: absolute;
+      left: 2px;
+      bottom: -6px;
+      width: 98%;
+      height: 11px;
+    }
+    .v2-sub .v2-cook-word svg path {
+      stroke-dasharray: 140;
+      stroke-dashoffset: 0;
+      animation: cookUnderlineGlow 3.2s ease-in-out infinite;
+    }
+    @keyframes cookUnderlineGlow {
+      0%, 100% { opacity: .82; filter: drop-shadow(0 0 0 rgba(220,38,38,0)); }
+      50%      { opacity: 1;   filter: drop-shadow(0 1px 6px rgba(220,38,38,.45)); }
+    }
+    .v2-chips {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 7px;
+      margin-bottom: 18px;
+      max-width: 680px;
+    }
+    .v2-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      font-size: 12px;
+      white-space: nowrap;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .92);
+      border: 1px solid #E8E0CC;
+      box-shadow: 0 3px 10px rgba(42, 42, 28, .05);
+      font: 600 12px/15px var(--ff-sans);
+      color: #2A2A1C;
+      white-space: nowrap;
+    }
+    .v2-chip i { font-size: 16px; color: #3B5321; }
+    .v2-loc-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      max-width: 486px;
+      height: 58px;
+      padding: 6px 6px 6px 20px;
+      border-radius: 999px;
+      background: #FFFFFF;
+      border: 1.5px solid #E8E0CC;
+      box-shadow: 0 12px 28px rgba(42, 42, 28, .09);
+    }
+    .v2-loc-bar i.ph-map-pin { font-size: 20px; color: #2A2A1C; flex-shrink: 0; }
+    .v2-loc-bar input {
+      flex: 1;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      font: 500 15px/18px var(--ff-sans);
+      color: #2A2A1C;
+      min-width: 0;
+    }
+    .v2-loc-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 46px;
+      padding: 0 24px;
+      border-radius: 999px;
+      border: 0;
+      background: #2C411A;
+      color: #FDF9E7;
+      font: 700 14.5px/16px var(--ff-sans);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background .15s, transform .14s;
+    }
+    .v2-loc-btn:hover { background: #1F3012; transform: translateY(-1px); }
+
+    /* Chef WhatsApp Pill Banner */
+    .v2-chef-banner {
+      position: relative;
+      z-index: 6;
+      max-width: 740px;
+      width: calc(100% - 32px);
+      margin: 22px auto -24px;
+      padding: 16px 26px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #FBF4D9 0%, #F6ECC4 100%);
+      border: 2px solid rgba(255,255,255,.92);
+      box-shadow: 0 14px 30px rgba(42, 42, 28, .09);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+    .v2-chef-l {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .v2-chef-l i.ph-chef-hat { font-size: 36px; color: #3B5321; }
+    .v2-chef-title {
+      font: 700 22px/24px 'Kalam', 'Caveat', cursive;
+      color: #1F3B24;
+      margin: 0;
+    }
+    .v2-chef-sub {
+      font: 500 13px/16px var(--ff-sans);
+      color: #464B3E;
+      margin: 2px 0 0;
+    }
+    .v2-wa-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 44px;
+      padding: 0 20px;
+      border-radius: 999px;
+      background: #E2ECD0;
+      border: 1.5px solid #CADBAF;
+      color: #1F3B24;
+      font: 700 13.5px/16px var(--ff-sans);
+      white-space: nowrap;
+      transition: background .15s, transform .14s;
+    }
+    .v2-wa-pill i.ph-whatsapp-logo { font-size: 20px; color: #27A148; }
+    .v2-wa-pill:hover { background: #D5E4BC; transform: translateY(-1px); }
+
+    /* Bottom Rolling Sage Hills SVG */
+    .v2-hills {
+      position: relative;
+      z-index: 4;
+      width: 100%;
+      height: 98px;
+      display: block;
+      margin-top: -10px;
+    }
+
+    @media (max-width: 1060px) {
+      .v2-grid { grid-template-columns: 1fr; padding-top: 16px; }
+      .v2-puppy-wrap { width: 190px; height: 190px; margin: 0 auto; transform: none; }
+      .v2-thali-wrap, .heart-steam-svg, .journey-svg { display: none; }
+      .v2-chef-banner { border-radius: 24px; justify-content: center; text-align: center; }
+    }
+    @media (max-width: 640px) {
+      .v2-loc-bar { flex-direction: column; height: auto; border-radius: 22px; padding: 10px; }
+      .v2-loc-bar input { width: 100%; height: 38px; text-align: center; }
+      .v2-loc-btn { width: 100%; justify-content: center; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -1352,22 +1848,19 @@
   <!-- Sticky Spec Header (Desktop 80px -> 64px, Mobile 64px) -->
   <header class="hdr" id="siteHdr">
     <div class="hdr-in">
-      <a class="hdr-logo" id="hdrLogo" href="#top" aria-label="Homie home">
-        <img src="img/logo-sm.png" alt="Homie">
+      <a class="hdr-brand" id="hdrLogo" href="#top" aria-label="Homie home">
+        <span class="hdr-brand-txt">homie</span>
+        <svg class="hdr-brand-heart" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 21s-7.2-4.6-9.5-9C.6 8.3 2.5 4.5 6.4 4.5c2.2 0 4 1.2 5.6 3.1 1.6-1.9 3.4-3.1 5.6-3.1 3.9 0 5.8 3.8 3.9 7.5-2.3 4.4-9.5 9-9.5 9Z" fill="#E53935"/>
+        </svg>
       </a>
-      <nav class="hdr-links" aria-label="Primary">
-        <a href="/customer">Kitchens</a>
-        <a href="#how">How it works</a>
-        <a href="/cook">For cooks</a>
-        <a href="#faq">FAQ</a>
-      </nav>
       <div class="hdr-right">
         <button type="button" class="city-pill" id="cityPill">
           <i class="ph-fill ph-map-pin"></i>
-          <span id="cityTxt">Choose your city</span>
+          <span id="cityTxt">Pune</span>
           <i class="ph ph-caret-down" style="font-size:12px"></i>
         </button>
-        <a class="hdr-cta" href="/customer">Find a kitchen</a>
+        <a class="hdr-cta" href="/customer">Find a Meal <i class="ph ph-arrow-right" style="margin-left:5px"></i></a>
         <button type="button" class="mob-menu-btn" id="mobMenuBtn" aria-label="Open menu"><i class="ph ph-list"></i></button>
       </div>
     </div>
@@ -1379,136 +1872,116 @@
       <img src="img/logo-sm.png" alt="Homie" style="height:44px;mix-blend-mode:multiply">
       <button type="button" class="mob-menu-btn" style="display:grid" id="mobCloseBtn" aria-label="Close menu"><i class="ph ph-x"></i></button>
     </div>
-    <a class="ml" href="#how">How it works</a>
-    <a class="ml" href="/customer">Kitchens</a>
-    <a class="ml" href="/cook">For cooks</a>
-    <a class="ml" href="#faq">FAQ</a>
-    <a class="hdr-cta" href="/customer" style="margin-top:auto;height:52px;font-size:16px">Find a kitchen</a>
+    <a class="hdr-cta" href="/customer" style="margin-top:auto;height:52px;font-size:16px">Find a Meal →</a>
   </div>
 
-  <div class="stage" id="top">
-    <!-- Right Hero Cook Photo -->
-    <div class="hero-photo-wrap" aria-hidden="true">
-      <img src="img/home-hero-cook.jpg" alt="" onerror="this.src='img/landing-cook-hero.jpg'">
+  <!-- New Heartwarming Editorial Hero (.hero-v2) -->
+  <section class="hero-v2" id="top">
+    <!-- Right Sunlit Brass Thali Photo -->
+    <div class="v2-thali-wrap" aria-hidden="true">
+      <img src="img/hero-thali-steam.jpg" alt="Fresh steaming home-cooked brass Indian thali">
     </div>
-    <!-- Gentle top cream wave -->
-    <svg class="hero-wave" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true">
-      <path d="M0 0h1440v48c-160-38-340-48-510 24-130 56-260 112-430 112C300 184 130 156 0 120Z" fill="#FBF6EC"
-        opacity=".92" />
+
+    <!-- Bright Continuous Curling Heart Steam rising above the rice -->
+    <svg class="heart-steam-svg hs-one" viewBox="0 0 180 220" fill="none" aria-hidden="true">
+      <path class="hs-curl c2" d="M 96 196 C 92 162, 118 148, 108 118 C 98 92, 68 82, 64 56 C 60 32, 86 20, 102 42 C 118 20, 146 34, 140 58 C 134 86, 102 100, 96 116"/>
+      <path class="hs-curl c1" d="M 96 196 C 92 162, 118 148, 108 118 C 98 92, 68 82, 64 56 C 60 32, 86 20, 102 42 C 118 20, 146 34, 140 58 C 134 86, 102 100, 96 116"/>
+      <path class="hs-tiny-heart" d="M52 138c-3-4-8-7-8-12 0-3 2-5 5-5 1 0 3 1 3 3 0-2 2-3 3-3 3 0 5 2 5 5 0 5-5 8-8 12Z" fill="none" stroke="#FFFFFF" stroke-width="2.8"/>
     </svg>
 
-    <!-- Playful burst rays near cook -->
-    <svg class="hero-rays-cook" viewBox="0 0 48 48" fill="none" stroke="#5A533D" stroke-width="2.6"
-      stroke-linecap="round" aria-hidden="true">
-      <path d="M12 10L6 4M20 18L10 16M18 30L10 34" />
-    </svg>
+    <!-- Main 3-Zone Hero Grid -->
+    <div class="v2-grid">
+      <div class="v2-logo-stage">
+        <span class="v2-logo-aura" aria-hidden="true"></span>
+        <div class="v2-logo-shine-wrap">
+          <img class="v2-orig-logo" src="img/logo-hero.png" alt="Homie logo">
+        </div>
+        <!-- Twinkling sparkles around the original logo -->
+        <svg class="v2-sparkle s1" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.4 8.6L23 12l-8.6 2.4L12 23l-2.4-8.6L1 12l8.6-2.4L12 1z" fill="#F7B127"/></svg>
+        <svg class="v2-sparkle s2" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.2 8.8L23 12l-8.8 2.2L12 23l-2.2-8.8L1 12l8.8-2.2L12 1z" fill="#FF5E6B"/></svg>
+        <svg class="v2-sparkle s3" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.4 8.6L23 12l-8.6 2.4L12 23l-2.4-8.6L1 12l8.6-2.4L12 1z" fill="#F7B127"/></svg>
+        <svg class="v2-sparkle s4" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.4 8.6L23 12l-8.6 2.4L12 23l-2.4-8.6L1 12l8.6-2.4L12 1z" fill="#F9C94A"/></svg>
+        <svg class="v2-sparkle s5" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.4 8.6L23 12l-8.6 2.4L12 23l-2.4-8.6L1 12l8.6-2.4L12 1z" fill="#F7B127"/></svg>
+      </div>
 
-    <main class="wrap">
-      <!-- Hero Headline + Search -->
-      <section class="hero-copy">
-        <svg class="hero-rays-l" viewBox="0 0 48 48" fill="none" stroke="#F0A52B" stroke-width="3.2"
-          stroke-linecap="round" aria-hidden="true">
-          <path d="M22 10L16 2M14 22L2 20M16 34L6 40" />
-        </svg>
-        <h1 class="hero-h1">Missing home-cooked<br>meals?
-          <svg class="hero-heart" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-            <path
-              d="M24 41C19 35 7 26 7 15.5 7 10.5 11 7 15.5 7c3.5 0 6.5 2 8.5 5 2-3 5-5 8.5-5C37 7 41 10.5 41 15.5 41 26 29 35 24 41Z"
-              stroke="#E8652B" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+      <div class="v2-center">
+        <h1 class="v2-h1">Missing home-cooked<br>meals?
+          <svg class="teary-emoji" viewBox="0 0 100 100" aria-label="teary puppy eyes">
+            <defs>
+              <radialGradient id="tearyFace" cx="42%" cy="32%" r="68%">
+                <stop offset="0%" stop-color="#FFF5A0"/>
+                <stop offset="48%" stop-color="#FFDF59"/>
+                <stop offset="86%" stop-color="#F6AD1E"/>
+                <stop offset="100%" stop-color="#DD820A"/>
+              </radialGradient>
+              <radialGradient id="tearGrad" cx="45%" cy="30%" r="70%">
+                <stop offset="0%" stop-color="#CCF2FF"/>
+                <stop offset="45%" stop-color="#60CEFA"/>
+                <stop offset="100%" stop-color="#1E96DC"/>
+              </radialGradient>
+            </defs>
+            <!-- Glossy golden face -->
+            <circle cx="50" cy="50" r="46" fill="url(#tearyFace)"/>
+            <!-- Tender tilted eyebrows -->
+            <path class="teary-brow" d="M22 33 Q29 27 36 22" stroke="#6E3B0C" stroke-width="4.2" stroke-linecap="round" fill="none"/>
+            <path class="teary-brow" d="M78 33 Q71 27 64 22" stroke="#6E3B0C" stroke-width="4.2" stroke-linecap="round" fill="none"/>
+            <!-- Big sparkling puppy eyes -->
+            <ellipse cx="34.5" cy="49" rx="12" ry="13.5" fill="#18120B"/>
+            <ellipse cx="65.5" cy="49" rx="12" ry="13.5" fill="#18120B"/>
+            <!-- Double glossy catchlights -->
+            <circle class="teary-glint" cx="30" cy="43.5" r="4.6" fill="#FFFFFF"/>
+            <circle class="teary-glint" cx="39" cy="51.5" r="2.2" fill="#FFFFFF"/>
+            <circle class="teary-glint" cx="61" cy="43.5" r="4.6" fill="#FFFFFF"/>
+            <circle class="teary-glint" cx="70" cy="51.5" r="2.2" fill="#FFFFFF"/>
+            <!-- Animated welling-up blue tears -->
+            <ellipse class="teary-tear t1" cx="34.5" cy="61.5" rx="10.2" ry="4.4" fill="url(#tearGrad)"/>
+            <ellipse class="teary-tear t2" cx="65.5" cy="61.5" rx="10.2" ry="4.4" fill="url(#tearGrad)"/>
+            <!-- Subtle shine streak on tears -->
+            <ellipse cx="32.5" cy="60.4" rx="4.2" ry="1.3" fill="#FFFFFF" opacity=".75"/>
+            <ellipse cx="63.5" cy="60.4" rx="4.2" ry="1.3" fill="#FFFFFF" opacity=".75"/>
+            <!-- Sweet hopeful smile -->
+            <path d="M36 74 Q50 83 64 74 Q58 86 50 86 Q42 86 36 74 Z" fill="#8C5314" stroke="#6E3B0C" stroke-width="1.6" stroke-linejoin="round"/>
           </svg>
         </h1>
-        <div class="hero-sub">
-          <span>Your neighborhood kitchen is</span>
-          <span class="cooking-word">cooking.
-            <svg viewBox="0 0 130 14" fill="none" aria-hidden="true">
-              <path d="M3 9c38-6 82-5 124-2" stroke="#F0A52B" stroke-width="3.2" stroke-linecap="round" />
-            </svg>
-          </span>
-        </div>
-        <div class="bchips" aria-label="Key benefits">
-          <span class="bchip"><i class="ph ph-cooking-pot"></i> Cooked after you order</span>
-          <span class="bchip"><i class="ph ph-map-pin"></i> Pick up, no delivery fee</span>
-          <span class="bchip"><i class="ph ph-seal-check"></i> FSSAI-checked cooks</span>
-          <span class="bchip"><i class="ph ph-receipt"></i> One plate, one price</span>
-        </div>
-      </section>
+        <p class="v2-sub">Your neighborhood kitchen is <span class="v2-cook-word">cooking.<svg viewBox="0 0 130 14" fill="none" aria-hidden="true"><path d="M3 9c38-6 82-5 124-2" stroke="#F7B127" stroke-width="3.4" stroke-linecap="round"/></svg></span></p>
 
-      <!-- Two Main Action Cards -->
-      <section class="cards2">
-        <!-- Left: Customer -->
-        <article class="hcard food">
-          <div class="blob" aria-hidden="true"></div>
-          <div class="hc-left">
-            <div class="hc-pill"><i class="ph-fill ph-fork-knife"></i> Craving home food?</div>
-            <p class="hc-copy">Order from verified home kitchens near you</p>
-            <a class="hc-btn food" href="/customer">Order now <i class="ph ph-arrow-right"></i></a>
-            <div class="hc-proof">
-              <span class="av-stack">
-                <img src="img/cook-ramesh.jpg" alt="">
-                <img src="img/cook-sunita.jpg" alt="">
-                <img src="img/cook-kavitha.jpg" alt="">
-              </span>
-              <span>Join happy customers</span>
-            </div>
-          </div>
-          <div class="hc-right">
-            <svg class="hc-sparks" viewBox="0 0 32 32" fill="none" stroke="#2D4A22" stroke-width="2.2"
-              stroke-linecap="round" aria-hidden="true">
-              <path d="M18 10L8 4M18 18L6 18M20 26L10 30" />
-            </svg>
-            <img class="hc-photo-food" src="img/home-card-pulao.jpg" alt="Bowl of warm homemade vegetable pulao"
-              onerror="this.src='img/dish-bisi-bele-bath.jpg'">
-          </div>
-        </article>
-
-        <!-- Right: Cook -->
-        <article class="hcard cook">
-          <div class="blob" aria-hidden="true"></div>
-          <div class="hc-left">
-            <div class="hc-pill"><i class="ph ph-chef-hat"></i> Love cooking?</div>
-            <p class="hc-copy">Share your meals and turn your passion into income</p>
-            <a class="hc-btn cook" href="/cook">Start Cooking <i class="ph ph-arrow-right"></i></a>
-            <div class="hc-proof">
-              <i class="ph-fill ph-crown"></i>
-              <span>Join home chefs</span>
-            </div>
-          </div>
-          <div class="hc-right">
-            <svg class="hc-sparks" viewBox="0 0 32 32" fill="none" stroke="#4D6832" stroke-width="2.2"
-              stroke-linecap="round" aria-hidden="true">
-              <path d="M14 20L6 10M20 18L16 6M26 22L28 12" />
-            </svg>
-            <img class="hc-photo-prep" src="img/home-card-prep.jpg"
-              alt="Fresh tomatoes, herbs and spices on a wooden board"
-              onerror="this.src='img/dish-maharashtrian-thali.jpg'">
-          </div>
-        </article>
-      </section>
-
-      <!-- Bottom Trust Bar -->
-      <div class="trust-bar">
-        <div class="pick-tag">Pick. Cook. Enjoy!
-          <svg viewBox="0 0 150 12" fill="none" aria-hidden="true">
-            <path d="M4 8c46-5 98-5 142-2" stroke="#F0A52B" stroke-width="3" stroke-linecap="round" />
-          </svg>
+        <div class="v2-chips" aria-label="Key benefits">
+          <span class="v2-chip"><i class="ph ph-cooking-pot"></i> Cooked after you order</span>
+          <span class="v2-chip"><i class="ph ph-shield-check"></i> Pick up, no delivery fee</span>
+          <span class="v2-chip"><i class="ph ph-seal-check"></i> FSSAI-checked cooks</span>
+          <span class="v2-chip"><i class="ph ph-bell-simple-ringing"></i> One plate, one price</span>
         </div>
-        <div class="trust-items">
-          <div class="t-item g"><i class="ph-fill ph-house-line"></i><span>Trusted Home Kitchens</span></div>
-          <div class="t-item g"><i class="ph-fill ph-shield-check"></i><span>Safe &amp; Verified</span></div>
-          <div class="t-item o"><i class="ph ph-heart"></i><span>Delicious &amp; Fresh</span></div>
+
+        <form class="v2-loc-bar" id="heroLocForm">
+          <i class="ph-fill ph-map-pin" aria-hidden="true"></i>
+          <input id="heroLocInp" type="text" placeholder="Enter your location" aria-label="Enter your location">
+          <button type="submit" class="v2-loc-btn">Find Meals <i class="ph ph-arrow-right"></i></button>
+        </form>
+      </div>
+
+      <div aria-hidden="true"></div>
+    </div>
+
+    <!-- Centered Home Chef WhatsApp Pill Banner -->
+    <div class="v2-chef-banner">
+      <div class="v2-chef-l">
+        <i class="ph ph-chef-hat" aria-hidden="true"></i>
+        <div>
+          <p class="v2-chef-title">Are you a home chef?</p>
+          <p class="v2-chef-sub">Let's cook something wonderful together.</p>
         </div>
       </div>
-    </main>
+      <a class="v2-wa-pill" href="https://wa.me/919000000001?text=Hi%20Homie%2C%20I%20would%20love%20to%20join%20as%20a%20home%20cook." target="_blank" rel="noopener">
+        <i class="ph-fill ph-whatsapp-logo"></i> Contact us on WhatsApp <i class="ph ph-arrow-right"></i>
+      </a>
+    </div>
 
-    <!-- Soft olive-sage botanical sprig bottom right -->
-    <svg class="leaf-br" viewBox="0 0 180 170" fill="none" aria-hidden="true">
-      <path d="M142 168C124 114 96 68 58 24" stroke="#6E8F50" stroke-width="2.4" stroke-linecap="round" />
-      <path d="M116 118c-30-2-48-18-50-44 26 2 44 18 50 44Z" fill="#89A96A" opacity=".82" />
-      <path d="M92 78c-28-6-42-24-38-50 24 8 36 26 38 50Z" fill="#7C9D5D" opacity=".84" />
-      <path d="M126 110c8-28 24-46 50-48-6 26-24 44-50 48Z" fill="#92B273" opacity=".8" />
-      <path d="M144 148c10-26 24-38 40-40-4 22-18 36-40 40Z" fill="#7E9E60" opacity=".76" />
+    <!-- Rolling Sage Village Hills (no tiny triangle houses) -->
+    <svg class="v2-hills" viewBox="0 0 1440 100" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 54 Q180 18 390 48 T840 44 T1260 32 T1440 46 L1440 100 L0 100 Z" fill="#DDE6C3"/>
+      <path d="M0 70 Q240 40 520 68 T1040 62 T1440 52 L1440 100 L0 100 Z" fill="#C7D6A0"/>
     </svg>
-  </div>
+  </section>
 
   <!-- Refined Editorial FAQ Section -->
   <section class="faq-sec" id="faq" aria-labelledby="faqTitle">
@@ -1694,6 +2167,18 @@
       cityTxt.textContent = c;
       cityModal.classList.remove('open');
     });
+
+    const heroLocForm = document.getElementById('heroLocForm');
+    if (heroLocForm) {
+      heroLocForm.onsubmit = e => {
+        e.preventDefault();
+        const v = (document.getElementById('heroLocInp').value || '').trim().toLowerCase();
+        if (/chennai|velachery|adyar|600/.test(v)) localStorage.setItem('homie.c.loc', JSON.stringify({ city: 'Chennai', ...CITIES.Chennai }));
+        else if (/bengaluru|bangalore|indiranagar|560/.test(v)) localStorage.setItem('homie.c.loc', JSON.stringify({ city: 'Bengaluru', ...CITIES.Bengaluru }));
+        else if (/pune|kothrud|baner|411/.test(v)) localStorage.setItem('homie.c.loc', JSON.stringify({ city: 'Pune', ...CITIES.Pune }));
+        location.href = '/customer#/kitchens';
+      };
+    }
 
     // FAQ accordion + Category tabs + Live search (one open at a time, 300ms height transition)
     const faqItems = [...document.querySelectorAll('#faqList .faq-item')];
