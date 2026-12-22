@@ -157,35 +157,19 @@
   };
   H.haptic = kind => { try { navigator.vibrate && navigator.vibrate({ light: 10, medium: 20, success: 35, warning: [30, 60, 30], ready: [40, 80, 40], order: [400, 120, 120, 120, 400] }[kind] || 10); } catch (e) { } };
 
-  /* ---------- the house (matches the Homie logo: open rounded roof, nestled chimney, 2x2 window, heart steam swirl, warm arc) ---------- */
+  /* ---------- the house (matches the beginning logo intro: crisp drawn house, sun-lit 2x2 window & slow steam-rising hearts) ---------- */
   const HEART = 'M0 6 C-7 0 -9 -6 -5 -9 C-2 -11 0 -9 0 -7 C0 -9 2 -11 5 -9 C9 -6 7 0 0 6Z';
-  const LOGO_HEART = 'M167 98 C166 90 175 84 186 76 C199 66 203 52 194 46 C185 40 175 47 171 57 C171 45 162 36 153 41 C143 47 146 63 158 75 C163 80 165 82 162 84';
   H.houseSVG = function (state, cls, anim) {
-    return `<div class="house ${cls || ''} s-${state} ${anim === false ? '' : 'anim draw'}" role="img" aria-label="${esc(H.houseLabel(state))}"><svg viewBox="0 0 240 220" aria-hidden="true">
-      <circle class="glow" cx="120" cy="140" r="46"/>
-      <g class="steam">
-        <path class="wisp w1" d="M167 100 C164 90 173 83 169 72"/>
-        <path class="wisp w2" d="M167 100 C174 91 163 81 171 67"/>
-        <path class="lheart" d="${LOGO_HEART}"/>
-      </g>
-      <g class="roofg">
-        <rect class="chim" x="155" y="102" width="24" height="32" rx="6"/>
-        <path class="ln roof" d="M36 146 Q41 148 49 143 L109 107 Q120 100 131 107 L191 143 Q199 148 204 146"/>
-      </g>
-      <path class="arc" d="M54 196 Q120 174 186 196"/>
-      <rect class="inside" x="99" y="124" width="42" height="42" rx="7"/>
-      <g class="win">
-        <g class="lp">
-          <rect class="pane" x="99" y="124" width="18" height="18" rx="4.5"/>
-          <rect class="pane" x="99" y="148" width="18" height="18" rx="4.5"/>
-        </g>
-        <g class="rp">
-          <rect class="pane" x="123" y="124" width="18" height="18" rx="4.5"/>
-          <rect class="pane" x="123" y="148" width="18" height="18" rx="4.5"/>
-        </g>
-      </g>
-      <g transform="translate(120 144) scale(2)"><path class="hrt bh" d="${HEART}"/></g>
-      <g transform="translate(120 128)"><path class="hrt sh sh1" d="${HEART}"/><path class="hrt sh sh2" d="${HEART}"/><path class="hrt sh sh3" d="${HEART}"/></g>
+    return `<div class="house house-u ${cls || ''} s-${state} ${anim === false ? '' : 'anim draw'}" role="img" aria-label="${esc(H.houseLabel(state))}"><svg viewBox="0 0 260 230" aria-hidden="true" style="overflow:visible">
+      <circle class="glow" cx="130" cy="150" r="64"/>
+      <rect class="hu-chim" x="166" y="64" width="22" height="40" rx="4"/>
+      <path class="hu-heart hh1" d="M177 56c-4-5-11-10-11-17 0-5 3-8 7-8 2 0 4 1 4 4 0-3 2-4 4-4 4 0 7 3 7 8 0 7-7 12-11 17Z"/>
+      <path class="hu-heart hh2" d="M198 52c-3-4-9-8-9-14 0-4 3-7 6-7 2 0 3 1 3 3 0-2 1-3 3-3 3 0 6 3 6 7 0 6-6 10-9 14Z"/>
+      <path class="hu-heart hh3" d="M158 50c-3-4-8-7-8-12 0-4 2-6 5-6 2 0 3 1 3 3 0-2 1-3 3-3 3 0 5 2 5 6 0 5-5 8-8 12Z"/>
+      <path class="hu-body" d="M40 132 L130 58 L220 132 L206 132 L206 208 Q206 218 196 218 L64 218 Q54 218 54 208 L54 132 Z"/>
+      <rect class="hu-win" x="94" y="134" width="72" height="62" rx="8"/>
+      <line class="hu-frame" x1="130" y1="134" x2="130" y2="196"/>
+      <line class="hu-frame" x1="94" y1="165" x2="166" y2="165"/>
     </svg></div>`;
   };
   H.houseLabel = s => ({ waiting: 'Waiting for the cook. Window is dark.', confirmed: 'Confirmed. Window is lit.', cooking: 'Cooking. Steam is rising.', ready: 'Ready. Window is open.', collected: 'Collected. Window is lit.', declined: 'Not accepted. Window is dark.' }[s] || 'Homie');

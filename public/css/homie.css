@@ -4658,13 +4658,87 @@ body.admin .tabbar {
 .onb-trust span { display: inline-flex; align-items: center; gap: 4px; }
 .onb-trust i { color: var(--green); font-size: 13px; }
 
+/* Unified logo-matched House animation for Order progress & FSSAI check (.house-u) */
+.house.house-u { display: grid; place-items: center; margin: 0 auto; }
+.house.house-u svg { overflow: visible; }
+.house-u .hu-chim { fill: #3B5321; }
+.house-u .hu-body {
+  fill: #FFFFFF;
+  stroke: #3B5321;
+  stroke-width: 10;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.house-u.draw .hu-body {
+  stroke-dasharray: 980;
+  stroke-dashoffset: 980;
+  animation: huDraw .55s .05s cubic-bezier(.22, .68, .28, 1) forwards;
+}
+@keyframes huDraw { to { stroke-dashoffset: 0; } }
+.house-u .hu-win {
+  fill: #EEF4E1;
+  stroke: #3B5321;
+  stroke-width: 7;
+  transition: fill .35s ease;
+}
+.house-u .hu-frame {
+  stroke: #3B5321;
+  stroke-width: 6;
+}
+.house-u.s-waiting .hu-win {
+  animation: huWaitGlow 2.2s ease-in-out infinite;
+}
+@keyframes huWaitGlow {
+  0%, 100% { fill: #EEF4E1; }
+  50% { fill: #FCE99F; }
+}
+.house-u.s-confirmed .hu-win,
+.house-u.s-cooking .hu-win,
+.house-u.s-ready .hu-win,
+.house-u.s-collected .hu-win {
+  fill: #F7B127;
+}
+.house-u.s-declined .hu-win {
+  fill: #EAE6DC;
+  stroke: #8A8678;
+}
+.house-u.s-declined .hu-body { stroke: #8A8678; }
+.house-u.s-declined .hu-chim { fill: #8A8678; }
+.house-u.s-declined .hu-frame { stroke: #8A8678; }
+
+.house-u .hu-heart {
+  fill: #FD4754;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: huSteamFloat 2.6s ease-in-out infinite;
+}
+.house-u .hu-heart.hh1 { animation-delay: .2s; }
+.house-u .hu-heart.hh2 { animation-delay: .95s; }
+.house-u .hu-heart.hh3 { animation-delay: 1.7s; }
+.house-u.s-declined .hu-heart { display: none; }
+.house-u.s-waiting .hu-heart { animation-duration: 3.1s; }
+.house-u.s-cooking .hu-heart,
+.house-u.s-ready .hu-heart { animation-duration: 2.3s; }
+@keyframes huSteamFloat {
+  0%   { opacity: 0;   transform: translate(0px, 6px) scale(.62) rotate(-6deg); }
+  22%  { opacity: .95; transform: translate(-3px, -10px) scale(.92) rotate(4deg); }
+  52%  { opacity: .88; transform: translate(4px, -28px) scale(1.06) rotate(-5deg); }
+  82%  { opacity: .45; transform: translate(-2px, -46px) scale(1.12) rotate(5deg); }
+  100% { opacity: 0;   transform: translate(2px, -62px) scale(1.18) rotate(-3deg); }
+}
+
 /* Smooth reduced-motion respect */
 @media (prefers-reduced-motion: reduce) {
 
   .screen,
   .list-in>*,
-  .steps .st.cur>i {
+  .steps .st.cur>i,
+  .house-u .hu-body,
+  .house-u .hu-win,
+  .house-u .hu-heart {
     animation: none !important;
+    stroke-dashoffset: 0 !important;
   }
 
   .tabbar button i,
