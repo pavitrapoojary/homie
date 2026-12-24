@@ -97,6 +97,7 @@ let mem = null;
 let dirty = false;
 let lastTick = 0;
 let pendingAsync = [];
+let lastEmailError = null;
 
 if (E.BREVO_API_KEY && E.BREVO_FROM_EMAIL) {
   const fromEmail = E.BREVO_FROM_EMAIL.trim();
@@ -119,11 +120,15 @@ if (E.BREVO_API_KEY && E.BREVO_FROM_EMAIL) {
     }).then(async res => {
       if (!res.ok) {
         const err = await res.text().catch(() => '');
-        console.error(`Brevo email error ${res.status}: ${err}`);
+        lastEmailError = `Brevo ${res.status}: ${err.slice(0, 240)}`;
+        console.error(lastEmailError);
+        return false;
       }
-      return res.ok;
+      lastEmailError = null;
+      return true;
     }).catch(err => {
-      console.error('Brevo email fetch failed:', err.message);
+      lastEmailError = `Brevo fetch failed: ${err.message}`;
+      console.error(lastEmailError);
       return false;
     });
     pendingAsync.push(p);
@@ -190,7 +195,17 @@ module.exports = async (req, res) => {
       }
     }
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify({ ok: true, kvConfigured, kvOk, emailConfigured: !!providers.email, error: errMsg, demo: E.HOMIE_DEMO !== '0' }));
+    return res.end(JSON.stringify({
+      ok: true,
+      kvConfigured,
+      kvOk,
+      emailConfigured: !!providers.email,
+      hasBrevoKey: !!(E.BREVO_API_KEY && E.BREVO_API_KEY.trim()),
+      hasBrevoFrom: !!(E.BREVO_FROM_EMAIL && E.BREVO_FROM_EMAIL.trim()),
+      lastEmailError,
+      error: errMsg,
+      demo: E.HOMIE_DEMO !== '0'
+    }));
   }
 
   if (!url.pathname.startsWith('/api/')) {
@@ -212,7 +227,7 @@ module.exports = async (req, res) => {
       core.tick();
     }
 
-    if (providers.sms && E.HOMIE_DEV_OTP !== '1' && mem && mem.settings && mem.settings.devOtp) {
+    if ((providers.sms || providers.email) && E.HOMIE_DEV_OTP !== '1' && mem && mem.settings && mem.settings.devOtp) {
       mem.settings.devOtp = false;
       dirty = true;
     }
