@@ -31,7 +31,7 @@
       core = sb.getCore();
     } else {
       try {
-        const ctl = new AbortController(); setTimeout(() => ctl.abort(), 1500);
+        const ctl = new AbortController(); setTimeout(() => ctl.abort(), 5000);
         const r = await fetch('/api/ping', { signal: ctl.signal });
         if (r.ok) { const j = await r.json(); if (j.ok) H.mode = 'server'; }
       } catch (e) { }

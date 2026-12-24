@@ -168,6 +168,14 @@ function readBody(req) {
 
 module.exports = async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  // Handle Vercel rewrite forwarding /api/<path> -> /api/index.js?__path=<path>
+  if (url.searchParams.has('__path')) {
+    const rawPath = url.searchParams.get('__path') || '';
+    url.searchParams.delete('__path');
+    url.pathname = '/api/' + rawPath.replace(/^\/+/, '');
+  } else if (url.pathname === '/health') {
+    url.pathname = '/api/health';
+  }
   res.setHeader('X-Homie-Store', (KV_URL && KV_TOKEN) ? 'upstash-kv' : 'memory');
 
   // Lightweight SSE endpoint for serverless (avoids hanging function timeouts; clients use 20s auto-refresh)
