@@ -1,10 +1,11 @@
-/* Homie — PostHog analytics & journey instrumentation (auto-skips /demo & /playground sandboxes) */
+/* Homie — PostHog + Microsoft Clarity analytics (auto-skips /demo & /playground sandboxes) */
 (function () {
   'use strict';
 
   var POSTHOG_KEY = 'phc_sRTFNAjoN2985owf7WE4QV2chre3XnvADbbHLG3X8CcQ';
   // Change to 'https://eu.i.posthog.com' if your PostHog project is hosted in the EU region.
   var POSTHOG_HOST = 'https://us.i.posthog.com';
+  var CLARITY_ID = 'zy54umseug';
 
   // Skip tracking inside /demo, /playground, or embedded sandbox iframes
   var p = window.location.pathname || '/';
@@ -32,12 +33,18 @@
     autocapture: true,
     capture_pageview: false, // We fire $pageview manually below to cover SPA hash routes
     capture_pageleave: true,
-    session_recording: {
-      maskAllInputs: true // Keeps phone numbers, OTPs, and FSSAI entries private
-    }
+    disable_session_recording: true // Clarity handles unlimited free session replays & heatmaps
   });
 
   window.posthog.register({ homie_app: role });
+
+  // Official lightweight Microsoft Clarity loader snippet
+  (function(c,l,a,r,i,t,y){
+    c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+    t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+    y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+  })(window, document, "clarity", "script", CLARITY_ID);
+  try { window.clarity('set', 'homie_app', role); } catch (_) {}
 
   // Track initial screen + every SPA hash route transition
   var lastRoute = '';
@@ -50,6 +57,7 @@
       homie_app: role,
       homie_route: route
     });
+    try { window.clarity('set', 'homie_route', route); } catch (_) {}
   }
 
   trackScreen();
