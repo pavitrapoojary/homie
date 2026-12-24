@@ -7,9 +7,12 @@
   var POSTHOG_HOST = 'https://us.i.posthog.com';
   var CLARITY_ID = 'zy54umseug';
 
-  // Skip tracking inside /demo, /playground, or embedded sandbox iframes
+  // Only run analytics on the production domain (skip localhost, preview URLs, /demo & /playground)
+  var ALLOWED_HOST = 'homie-pink-five.vercel.app';
+  var host = (window.location.hostname || '').toLowerCase();
   var p = window.location.pathname || '/';
-  var isSandbox = (window.self !== window.top) ||
+  var isSandbox = (host !== ALLOWED_HOST) ||
+    (window.self !== window.top) ||
     p.indexOf('/demo') === 0 ||
     p.indexOf('/playground') === 0 ||
     !!window.__homieDemoSandbox;
