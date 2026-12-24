@@ -245,7 +245,8 @@
       draft.facePhoto = kk.facePhoto || draft.facePhoto;
     };
 
-    /* Step 0: Phone & OTP */
+    /* Step 0: Email / Phone & OTP */
+    let authMode = 'email';
     const drawVerify = () => {
       shell(`<div class="screen onb-screen">${headerHtml()}
         <div class="onb-hero">
@@ -254,15 +255,26 @@
           <p class="body">Share home-cooked meals with neighbours. Simple setup, takes about 3 minutes.</p>
         </div>
         <div class="onb-card">
-          <div class="field" style="margin-top:0">
-            <label for="onbPhone">${t("What's your mobile number?")}</label>
-            <div class="prefix"><span>+91</span><input id="onbPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="9876543210" value="${esc(S.phone || '')}" ${otpSent ? 'readonly' : ''}></div>
-            <p class="help">We'll send a 6-digit code to verify your number.</p>
-          </div>
+          ${!otpSent ? `<div class="seg mb12" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--cream2,#F2ECE0);padding:4px;border-radius:12px;margin-bottom:12px">
+            <button type="button" class="btn ${authMode === 'email' ? 'primary' : 'text'}" style="height:36px;font-size:13px;border-radius:9px" data-m="email">Email OTP</button>
+            <button type="button" class="btn ${authMode === 'phone' ? 'primary' : 'text'}" style="height:36px;font-size:13px;border-radius:9px" data-m="phone">Mobile</button>
+          </div>` : ''}
+          ${authMode === 'email'
+            ? `<div class="field" style="margin-top:0">
+                <label for="onbEmail">What's your email address?</label>
+                <input id="onbEmail" class="input" type="email" inputmode="email" placeholder="you@example.com" value="${esc(S.email || '')}" ${otpSent ? 'readonly' : ''}>
+                <p class="help">We'll email a 6-digit code to verify your account.</p>
+              </div>`
+            : `<div class="field" style="margin-top:0">
+                <label for="onbPhone">${t("What's your mobile number?")}</label>
+                <div class="prefix"><span>+91</span><input id="onbPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="9876543210" value="${esc(S.phone || '')}" ${otpSent ? 'readonly' : ''}></div>
+                <p class="help">We'll send a 6-digit code to verify your number.</p>
+              </div>`}
           ${!otpSent
             ? `<button type="button" class="btn primary mt16" data-a="sendOtp">Send OTP ${I('arrow-right')}</button>`
             : `<div class="mt16">
                 <div class="row between"><span class="label">Enter 6-digit OTP</span><button type="button" class="btn text" style="height:auto;padding:0" data-a="chgPhone">Change</button></div>
+                ${authMode === 'email' ? `<p class="caption mt4">Check your inbox (and Spam folder).</p>` : ''}
                 <div class="otp mt8" id="otpb"></div>
                 ${H.devHint(S.devCode)}
                 <p class="center mt8" id="rs"></p>
@@ -276,28 +288,44 @@
       </div>`);
       const a = app();
       wireCommon(a);
+      $$('[data-m]', a).forEach(b => b.onclick = () => { authMode = b.dataset.m; draw(); });
       const ph = $('#onbPhone', a);
-      ph.oninput = () => { const c = ph.value.replace(/\D/g, '').slice(-10); if (ph.value !== c) ph.value = c; };
+      const em = $('#onbEmail', a);
+      if (ph) ph.oninput = () => { const c = ph.value.replace(/\D/g, '').slice(-10); if (ph.value !== c) ph.value = c; };
       if (!otpSent) {
         const sendBtn = $('[data-a=sendOtp]', a);
         const go = () => H.busy(sendBtn, async () => {
-          const v = ph.value.replace(/\D/g, '');
-          if (v.length !== 10) { ph.focus(); return H.toast('Enter a 10-digit mobile number.'); }
-          S.phone = v;
-          try {
-            const r = await H.api('POST', '/auth/otp', { phone: v, role: 'cook' });
-            S.devCode = r.devCode;
-            otpSent = true;
-            draw();
-          } catch (e) { H.err(e); }
+          if (authMode === 'email') {
+            const v = (em.value || '').trim().toLowerCase();
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) { em.focus(); return H.toast('Enter a valid email address.'); }
+            S.email = v;
+            try {
+              const r = await H.api('POST', '/auth/otp', { email: v, role: 'cook' });
+              S.devCode = r.devCode;
+              otpSent = true;
+              draw();
+            } catch (e) { H.err(e); }
+          } else {
+            const v = ph.value.replace(/\D/g, '');
+            if (v.length !== 10) { ph.focus(); return H.toast('Enter a 10-digit mobile number.'); }
+            S.phone = v;
+            try {
+              const r = await H.api('POST', '/auth/otp', { phone: v, role: 'cook' });
+              S.devCode = r.devCode;
+              otpSent = true;
+              draw();
+            } catch (e) { H.err(e); }
+          }
         });
         sendBtn.onclick = go;
-        ph.onkeydown = e => { if (e.key === 'Enter') go(); };
+        if (ph) ph.onkeydown = e => { if (e.key === 'Enter') go(); };
+        if (em) em.onkeydown = e => { if (e.key === 'Enter') go(); };
       } else {
         $('[data-a=chgPhone]', a).onclick = () => { otpSent = false; draw(); };
         const box = H.otpBoxes($('#otpb', a), async code => {
           try {
-            const r = await H.api('POST', '/auth/verify', { phone: S.phone, code, role: 'cook' });
+            const payload = authMode === 'email' ? { email: S.email, code, role: 'cook' } : { phone: S.phone, code, role: 'cook' };
+            const r = await H.api('POST', '/auth/verify', payload);
             H.setToken(r.token); S.user = r.user;
             await loadK(); afterLogin();
             if (S.k.status !== 'draft') { H.toast(t('Welcome back, {name}.', { name: S.k.firstName || '' })); return routeByStatus(true); }
@@ -320,7 +348,8 @@
           if (s <= 0) {
             stopResend();
             $('[data-a=re]', a).onclick = async () => {
-              const r = await H.api('POST', '/auth/otp', { phone: S.phone, role: 'cook', resend: true });
+              const payload = authMode === 'email' ? { email: S.email, role: 'cook', resend: true } : { phone: S.phone, role: 'cook', resend: true };
+              const r = await H.api('POST', '/auth/otp', payload);
               S.devCode = r.devCode; draw();
             };
           }

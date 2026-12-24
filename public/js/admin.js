@@ -30,32 +30,59 @@
   function login() {
     const a = app(); a.className = 'app notabs';
     a.innerHTML = `<div class="screen" style="max-width:420px;margin:0 auto;padding-top:48px"><img src="img/logo-sm.png" alt="homie" style="width:160px"><h1 class="mt16">Homie admin</h1><div id="lg"></div></div>`;
-    let phone = '';
+    let mode = 'email', email = '', phone = '';
     const s1 = () => {
       const showDemo = H.mode === 'local' || (H.meta && H.meta.devOtp);
-      $('#lg').innerHTML = `<div class="field"><label for="ph">Mobile number</label><div class="prefix" id="phwrap"><span>+91</span><input id="ph" type="tel" inputmode="numeric" placeholder="9000000001" autocomplete="tel-national" value="${esc(phone)}"></div><div class="msg hidden" id="er"></div></div><button class="btn primary mt24" data-a="send">Send code</button>${showDemo ? `<div class="demo-hint mt16">${I('info')} Demo admin numbers: <button type="button" class="kbd tap" style="border:0;cursor:pointer" data-fill="9000000001">9000000001</button> or <button type="button" class="kbd tap" style="border:0;cursor:pointer" data-fill="9000000002">9000000002</button></div>` : ''}`;
-      const inp = $('#ph');
-      $('#phwrap').onclick = e => { if (e.target !== inp) inp.focus(); };
-      setTimeout(() => { try { inp.focus(); } catch (e) { } }, 50);
-      inp.oninput = () => {
-        const clean = inp.value.replace(/\D/g, '').slice(-10);
-        if (inp.value !== clean) inp.value = clean;
-      };
-      $$('[data-fill]').forEach(b => b.onclick = () => { inp.value = b.dataset.fill; phone = b.dataset.fill; inp.focus(); });
-      const go = () => H.busy($('[data-a=send]'), async () => {
-        phone = inp.value.replace(/\D/g, '').slice(-10);
-        inp.value = phone;
-        $('#er').classList.add('hidden');
-        try { const r = await H.api('POST', '/auth/otp', { phone, role: 'admin' }); s2(r.devCode); }
-        catch (x) { $('#er').innerHTML = I('warning-circle') + ' ' + esc(x.message); $('#er').classList.remove('hidden'); }
-      });
-      $('[data-a=send]').onclick = go;
-      inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(); } };
+      $('#lg').innerHTML = `<div class="seg mt12" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--cream2,#F2ECE0);padding:4px;border-radius:12px">
+          <button type="button" class="btn ${mode === 'email' ? 'primary' : 'text'}" style="height:36px;font-size:13px;border-radius:9px" data-m="email">Email OTP</button>
+          <button type="button" class="btn ${mode === 'phone' ? 'primary' : 'text'}" style="height:36px;font-size:13px;border-radius:9px" data-m="phone">Mobile</button>
+        </div>
+        ${mode === 'email'
+          ? `<div class="field"><label for="em">Admin email</label><input id="em" class="input" type="email" inputmode="email" placeholder="hommmmmmie@gmail.com" autocomplete="email" value="${esc(email)}"><div class="msg hidden" id="er"></div></div>`
+          : `<div class="field"><label for="ph">Mobile number</label><div class="prefix" id="phwrap"><span>+91</span><input id="ph" type="tel" inputmode="numeric" placeholder="9000000001" autocomplete="tel-national" value="${esc(phone)}"></div><div class="msg hidden" id="er"></div></div>`}
+        <button class="btn primary mt24" data-a="send">Send code</button>
+        ${mode === 'phone' && showDemo ? `<div class="demo-hint mt16">${I('info')} Demo admin numbers: <button type="button" class="kbd tap" style="border:0;cursor:pointer" data-fill="9000000001">9000000001</button> or <button type="button" class="kbd tap" style="border:0;cursor:pointer" data-fill="9000000002">9000000002</button></div>` : ''}`;
+      $$('[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m; s1(); });
+      if (mode === 'email') {
+        const inp = $('#em');
+        setTimeout(() => { try { inp.focus(); } catch (e) { } }, 50);
+        const go = () => H.busy($('[data-a=send]'), async () => {
+          email = inp.value.trim().toLowerCase();
+          $('#er').classList.add('hidden');
+          try { const r = await H.api('POST', '/auth/otp', { email, role: 'admin' }); s2(r.devCode); }
+          catch (x) { $('#er').innerHTML = I('warning-circle') + ' ' + esc(x.message); $('#er').classList.remove('hidden'); }
+        });
+        $('[data-a=send]').onclick = go;
+        inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(); } };
+      } else {
+        const inp = $('#ph');
+        $('#phwrap').onclick = e => { if (e.target !== inp) inp.focus(); };
+        setTimeout(() => { try { inp.focus(); } catch (e) { } }, 50);
+        inp.oninput = () => {
+          const clean = inp.value.replace(/\D/g, '').slice(-10);
+          if (inp.value !== clean) inp.value = clean;
+        };
+        $$('[data-fill]').forEach(b => b.onclick = () => { inp.value = b.dataset.fill; phone = b.dataset.fill; inp.focus(); });
+        const go = () => H.busy($('[data-a=send]'), async () => {
+          phone = inp.value.replace(/\D/g, '').slice(-10);
+          inp.value = phone;
+          $('#er').classList.add('hidden');
+          try { const r = await H.api('POST', '/auth/otp', { phone, role: 'admin' }); s2(r.devCode); }
+          catch (x) { $('#er').innerHTML = I('warning-circle') + ' ' + esc(x.message); $('#er').classList.remove('hidden'); }
+        });
+        $('[data-a=send]').onclick = go;
+        inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(); } };
+      }
     };
     const s2 = dev => {
-      $('#lg').innerHTML = `<p class="bodyL mt16">Enter the 6-digit code sent to +91 ${phone.slice(0, 2)}••• ••${phone.slice(-3)}</p><div class="otp mt12" id="otp"></div><p class="msg hidden mt8" id="er"></p>${H.devHint(dev)}<button class="btn text mt8" data-a="b">Change number</button>`;
+      const sentTo = mode === 'email' ? esc(email) : `+91 ${phone.slice(0, 2)}••• ••${phone.slice(-3)}`;
+      $('#lg').innerHTML = `<p class="bodyL mt16">Enter the 6-digit code sent to ${sentTo}${mode === 'email' ? ' <span class="caption">(check Spam if not seen)</span>' : ''}</p><div class="otp mt12" id="otp"></div><p class="msg hidden mt8" id="er"></p>${H.devHint(dev)}<button class="btn text mt8" data-a="b">${mode === 'email' ? 'Change email' : 'Change number'}</button>`;
       const box = H.otpBoxes($('#otp'), async code => {
-        try { const r = await H.api('POST', '/auth/verify', { phone, code, role: 'admin' }); H.setToken(r.token); S.user = r.user; start(); startRouter(); }
+        try {
+          const payload = mode === 'email' ? { email, code, role: 'admin' } : { phone, code, role: 'admin' };
+          const r = await H.api('POST', '/auth/verify', payload);
+          H.setToken(r.token); S.user = r.user; start(); startRouter();
+        }
         catch (x) { $('#er').innerHTML = I('warning-circle') + ' ' + esc(x.message); $('#er').classList.remove('hidden'); box.clear(); }
       });
       $('[data-a=b]').onclick = s1;

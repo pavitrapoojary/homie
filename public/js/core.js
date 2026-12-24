@@ -466,36 +466,79 @@
     const on = (m, p, fn) => R.push({ m, re: new RegExp('^' + p.replace(/:(\w+)/g, '([^/]+)') + '$'), keys: (p.match(/:(\w+)/g) || []).map(x => x.slice(1)), fn });
 
     on('GET', '/ping', () => ({ ok: true, mode: opts.mode || 'local', now: now(), payments: P.createPayment ? 'razorpay' : 'sim' }));
-    on('GET', '/meta', () => ({ now: now(), today: dateKey(now()), states: STATES, cities: S.cities, localities: LOCALITIES, stateCuisine: STATE_CUISINE, templates: S.settings.templates, devOtp: S.settings.devOtp, payments: P.createPayment ? 'razorpay' : 'sim', rzpKey: P.rzpKey || null }));
+    on('GET', '/meta', () => ({ now: now(), today: dateKey(now()), states: STATES, cities: S.cities, localities: LOCALITIES, stateCuisine: STATE_CUISINE, templates: S.settings.templates, devOtp: S.settings.devOtp, emailOtp: !!P.email, payments: P.createPayment ? 'razorpay' : 'sim', rzpKey: P.rzpKey || null }));
+
+    const cleanEmail = v => String(v || '').trim().toLowerCase();
+    const validEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+    const isAdminEmailAllowed = em => {
+      const list = Array.isArray(P.adminEmails) ? P.adminEmails : [];
+      const localList = Array.isArray(S.settings.emailAllowlist) ? S.settings.emailAllowlist : [];
+      return list.includes(em) || localList.includes(em);
+    };
+    const otpEmailHtml = code => `<div style="font-family:system-ui,-apple-system,sans-serif;max-width:440px;margin:0 auto;padding:28px 24px;background:#FDF9E7;border-radius:16px;color:#243B1B">
+      <h2 style="margin:0 0 8px;font-size:22px;color:#243B1B">Your Homie verification code</h2>
+      <p style="margin:0 0 20px;font-size:15px;color:#4E5746">Enter this 6-digit code to sign in to Homie:</p>
+      <div style="font-size:32px;font-weight:800;letter-spacing:8px;text-align:center;padding:16px 20px;background:#FFFFFF;border:2px solid #E5DEC6;border-radius:12px;color:#1C3820">${code}</div>
+      <p style="margin:18px 0 0;font-size:13px;color:#6E7565">This code expires in 5 minutes. Do not share it with anyone.</p>
+    </div>`;
 
     on('POST', '/auth/otp', (c, b) => {
+      const isEmail = !!(b.email && String(b.email).trim());
+      if (isEmail) {
+        const email = cleanEmail(b.email);
+        if (!validEmail(email)) fail(400, 'Enter a valid email address.');
+        if (b.role === 'admin' && !isAdminEmailAllowed(email)) fail(403, "This email doesn't have admin access.");
+        const key = 'e:' + email;
+        const o = S.otps[key];
+        if (o && o.lockedUntil && o.lockedUntil > now()) fail(429, 'Too many tries. Please wait 10 minutes and try again.');
+        const showDev = !P.email && S.settings.devOtp;
+        if (o && o.sentAt && now() - o.sentAt < 25e3 && !b.resend) return { sent: true, channel: 'email', devCode: showDev ? o.code : undefined, resendIn: 30 };
+        const code = String(100000 + rand(900000));
+        S.otps[key] = { code, sentAt: now(), expires: now() + 5 * MIN, tries: 0, sends: ((o && o.sends) || 0) + 1 };
+        const text = `${code} is your Homie code. It expires in 5 minutes. Do not share it.`;
+        if (P.email) Promise.resolve(P.email(email, `${code} is your Homie code`, text, otpEmailHtml(code))).catch(() => { });
+        S.outbox.unshift({ at: now(), to: email, channel: 'Email', text: 'OTP sent (code hidden)', status: P.email ? 'sent' : 'logged (no provider)' });
+        return { sent: true, channel: 'email', devCode: showDev ? code : undefined, resendIn: 30 };
+      }
       const phone = cleanPhone(b.phone); if (phone.length !== 10) fail(400, 'Enter a 10-digit mobile number.');
       if (b.role === 'admin' && !S.settings.allowlist.includes(phone)) fail(403, "This number doesn't have access.");
       const o = S.otps[phone];
       if (o && o.lockedUntil && o.lockedUntil > now()) fail(429, 'Too many tries. Please wait 10 minutes and try again.');
-      if (o && o.sentAt && now() - o.sentAt < 25e3 && !b.resend) return { sent: true, devCode: S.settings.devOtp ? o.code : undefined, resendIn: 30 };
+      if (o && o.sentAt && now() - o.sentAt < 25e3 && !b.resend) return { sent: true, channel: 'phone', devCode: S.settings.devOtp ? o.code : undefined, resendIn: 30 };
       const code = String(100000 + rand(900000));
       S.otps[phone] = { code, sentAt: now(), expires: now() + 5 * MIN, tries: 0, sends: ((o && o.sends) || 0) + 1 };
       const text = `${code} is your Homie code. It expires in 5 minutes. Do not share it.`;
       if (P.sms) Promise.resolve(P.sms(phone, text)).catch(() => { });
       S.outbox.unshift({ at: now(), to: phone, channel: 'SMS', text: 'OTP sent (code hidden)', status: P.sms ? 'sent' : 'logged (no provider)' });
-      return { sent: true, devCode: S.settings.devOtp ? code : undefined, resendIn: 30 };
+      return { sent: true, channel: 'phone', devCode: S.settings.devOtp ? code : undefined, resendIn: 30 };
     });
     on('POST', '/auth/verify', (c, b) => {
-      const phone = cleanPhone(b.phone), o = S.otps[phone];
+      const isEmail = !!(b.email && String(b.email).trim());
+      const email = isEmail ? cleanEmail(b.email) : '';
+      const phone = isEmail ? '' : cleanPhone(b.phone);
+      const key = isEmail ? ('e:' + email) : phone;
+      const o = S.otps[key];
       if (!o) fail(400, "That code didn't match. Try again.");
       if (o.lockedUntil && o.lockedUntil > now()) fail(429, 'Too many tries. Please wait 10 minutes and try again.');
       if (now() > o.expires) {
         const code = String(100000 + rand(900000)); Object.assign(o, { code, sentAt: now(), expires: now() + 5 * MIN, tries: 0 });
-        if (P.sms) Promise.resolve(P.sms(phone, `${code} is your Homie code.`)).catch(() => { });
-        const e = new Error("That code has expired. We've sent you a new one."); e.status = 400; e.data = { devCode: S.settings.devOtp ? code : undefined }; throw e;
+        if (isEmail && P.email) Promise.resolve(P.email(email, `${code} is your Homie code`, `${code} is your Homie code.`, otpEmailHtml(code))).catch(() => { });
+        else if (!isEmail && P.sms) Promise.resolve(P.sms(phone, `${code} is your Homie code.`)).catch(() => { });
+        const showDev = isEmail ? (!P.email && S.settings.devOtp) : S.settings.devOtp;
+        const e = new Error("That code has expired. We've sent you a new one."); e.status = 400; e.data = { devCode: showDev ? code : undefined }; throw e;
       }
       if (String(b.code) !== o.code) { o.tries++; if (o.tries >= 5) { o.lockedUntil = now() + 10 * MIN; fail(429, 'Too many tries. Please wait 10 minutes and try again.'); } fail(400, "That code didn't match. Try again."); }
-      delete S.otps[phone];
+      delete S.otps[key];
       const role = ['customer', 'cook', 'admin'].includes(b.role) ? b.role : 'customer';
-      if (role === 'admin' && !S.settings.allowlist.includes(phone)) fail(403, "This number doesn't have access.");
-      let u = S.users.find(x => x.phone === phone && !x.deleted), isNew = false;
-      if (!u) { u = { id: uid('U-'), phone, name: '', roles: [], createdAt: now() }; S.users.push(u); isNew = true; }
+      if (role === 'admin') {
+        if (isEmail && !isAdminEmailAllowed(email)) fail(403, "This email doesn't have admin access.");
+        if (!isEmail && !S.settings.allowlist.includes(phone)) fail(403, "This number doesn't have access.");
+      }
+      let u = isEmail
+        ? S.users.find(x => x.email === email && !x.deleted)
+        : S.users.find(x => x.phone === phone && !x.deleted);
+      let isNew = false;
+      if (!u) { u = { id: uid('U-'), phone: phone || '', email: email || '', name: '', roles: [], createdAt: now() }; S.users.push(u); isNew = true; }
       if (!u.roles.includes(role)) u.roles.push(role);
       if (role === 'customer' && b.homeState && !u.homeState) u.homeState = b.homeState;
       const token = uid('t') + uid('') + uid('');
@@ -505,7 +548,7 @@
       return { token, user: meView(u, role), isNew: isNew || !u.name };
     });
     on('POST', '/auth/logout', c => { if (c.token) delete S.sessions[c.token]; return { ok: true }; });
-    const meView = (u, role) => ({ id: u.id, phone: u.phone, name: u.name, homeState: u.homeState || null, prefs: u.prefs || {}, role, lang: u.lang || 'en' });
+    const meView = (u, role) => ({ id: u.id, phone: u.phone || '', email: u.email || '', name: u.name, homeState: u.homeState || null, prefs: u.prefs || {}, role, lang: u.lang || 'en' });
     on('GET', '/me', c => meView(need(c), c.sess.role));
     on('PATCH', '/me', (c, b) => {
       const u = need(c);

@@ -583,30 +583,55 @@
     refreshFn = () => { if (!$('.sheet')) render(plate); };
   }
 
-  /* ---------- C-08 Phone and OTP ---------- */
+  /* ---------- C-08 Email / Phone and OTP ---------- */
   function ensureLogin(cookTitle, phoneOnly) {
     if (S.user && H.token()) return Promise.resolve(S.user);
     return new Promise(res => {
-      let phone = '', done = false;
+      let mode = 'email', email = '', phone = '', done = false;
       const sh = H.sheet('<div id="lg"></div>', { onClose: () => { if (!done) res(null); } });
       const el = $('#lg', sh.el);
       const step1 = () => {
-        el.innerHTML = `<h2>Almost there. What's your number?</h2><p class="bodyL mt8">We'll text a code so we can send you updates.</p>
-          <div class="field"><label for="ph">Mobile number</label><div class="prefix"><span>+91</span><input id="ph" inputmode="numeric" maxlength="10" autocomplete="tel-national" value="${phone}"></div><div class="msg hidden" id="pe"></div></div>
+        el.innerHTML = `<h2>Almost there. Let's sign you in</h2>
+          <p class="bodyL mt8">${mode === 'email' ? "We'll email you a 6-digit verification code." : "We'll text a code so we can send you updates."}</p>
+          <div class="seg mt12" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--cream2,#F2ECE0);padding:4px;border-radius:12px">
+            <button type="button" class="btn ${mode === 'email' ? 'primary' : 'text'}" style="height:36px;font-size:13px;border-radius:9px" data-m="email">Email OTP</button>
+            <button type="button" class="btn ${mode === 'phone' ? 'primary' : 'text'}" style="height:36px;font-size:13px;border-radius:9px" data-m="phone">Mobile</button>
+          </div>
+          ${mode === 'email'
+            ? `<div class="field"><label for="em">Email address</label><input id="em" class="input" type="email" inputmode="email" placeholder="you@example.com" autocomplete="email" value="${esc(email)}"><div class="msg hidden" id="pe"></div></div>`
+            : `<div class="field"><label for="ph">Mobile number</label><div class="prefix"><span>+91</span><input id="ph" inputmode="numeric" maxlength="10" autocomplete="tel-national" value="${phone}"></div><div class="msg hidden" id="pe"></div></div>`}
           <button class="btn primary mt24" data-a="send">Send code</button>`;
-        const inp = $('#ph', el); setTimeout(() => inp.focus(), 100);
-        inp.oninput = () => inp.value = inp.value.replace(/\D/g, '');
-        $('[data-a=send]', el).onclick = e => { phone = inp.value; if (phone.length !== 10) { $('#pe', el).innerHTML = I('warning-circle') + ' Enter a 10-digit mobile number.'; $('#pe', el).classList.remove('hidden'); return; } H.busy(e.target, () => sendCode()); };
+        $$('[data-m]', el).forEach(b => b.onclick = () => { mode = b.dataset.m; step1(); });
+        if (mode === 'email') {
+          const inp = $('#em', el); setTimeout(() => inp.focus(), 100);
+          const go = e => {
+            email = inp.value.trim().toLowerCase();
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { $('#pe', el).innerHTML = I('warning-circle') + ' Enter a valid email address.'; $('#pe', el).classList.remove('hidden'); return; }
+            H.busy(e.target || $('[data-a=send]', el), () => sendCode());
+          };
+          $('[data-a=send]', el).onclick = go;
+          inp.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); go(ev); } };
+        } else {
+          const inp = $('#ph', el); setTimeout(() => inp.focus(), 100);
+          inp.oninput = () => inp.value = inp.value.replace(/\D/g, '');
+          $('[data-a=send]', el).onclick = e => { phone = inp.value; if (phone.length !== 10) { $('#pe', el).innerHTML = I('warning-circle') + ' Enter a 10-digit mobile number.'; $('#pe', el).classList.remove('hidden'); return; } H.busy(e.target, () => sendCode()); };
+        }
       };
       const sendCode = async (resend) => {
-        try { const r = await H.api('POST', '/auth/otp', { phone, role: 'customer', resend }); step2(r.devCode); } catch (e) { H.err(e); }
+        try {
+          const payload = mode === 'email' ? { email, role: 'customer', resend } : { phone, role: 'customer', resend };
+          const r = await H.api('POST', '/auth/otp', payload);
+          step2(r.devCode);
+        } catch (e) { H.err(e); }
       };
       const step2 = (dev) => {
-        el.innerHTML = `<h2>Enter the 6-digit code</h2><p class="bodyL mt8">Sent to +91 ${phone.slice(0, 2)}••• ••${phone.slice(-3)}</p><div class="otp mt16" id="otp"></div><div class="msg mt8 hidden center" id="oe" style="justify-content:center"></div>
-          <p class="body center mt16" id="rs"></p>${H.devHint(dev)}<button class="btn text mt8" style="width:100%" data-a="chg">Change number</button>`;
+        const sentTo = mode === 'email' ? esc(email) : `+91 ${phone.slice(0, 2)}••• ••${phone.slice(-3)}`;
+        el.innerHTML = `<h2>Enter the 6-digit code</h2><p class="bodyL mt8">Sent to ${sentTo}${mode === 'email' ? ' <span class="caption">(check Spam if not seen)</span>' : ''}</p><div class="otp mt16" id="otp"></div><div class="msg mt8 hidden center" id="oe" style="justify-content:center"></div>
+          <p class="body center mt16" id="rs"></p>${H.devHint(dev)}<button class="btn text mt8" style="width:100%" data-a="chg">${mode === 'email' ? 'Change email' : 'Change number'}</button>`;
         const box = H.otpBoxes($('#otp', el), async code => {
           try {
-            const r = await H.api('POST', '/auth/verify', { phone, code, role: 'customer', homeState: S.home });
+            const payload = mode === 'email' ? { email, code, role: 'customer', homeState: S.home } : { phone, code, role: 'customer', homeState: S.home };
+            const r = await H.api('POST', '/auth/verify', payload);
             H.setToken(r.token); S.user = r.user; afterLogin();
             if (r.isNew || !r.user.name) step3(); else finish();
           } catch (e) { const m = $('#oe', el); m.innerHTML = I('warning-circle') + ' ' + esc(e.message); m.classList.remove('hidden'); box.clear(); H.haptic('warning'); if (e.data && e.data.devCode) $('.demo-hint .kbd', el) && ($('.demo-hint .kbd', el).textContent = e.data.devCode); }

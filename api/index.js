@@ -96,6 +96,46 @@ if (E.WHATSAPP_TOKEN && E.WHATSAPP_PHONE_ID) {
 let mem = null;
 let dirty = false;
 let lastTick = 0;
+let pendingAsync = [];
+
+if (E.BREVO_API_KEY && E.BREVO_FROM_EMAIL) {
+  const fromEmail = E.BREVO_FROM_EMAIL.trim();
+  const fromName = (E.BREVO_FROM_NAME || 'Homie').trim();
+  providers.email = (to, subject, text, html) => {
+    const p = fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        'api-key': E.BREVO_API_KEY.trim(),
+        'Content-Type': 'application/json',
+        Accept: 'application/json'
+      },
+      body: JSON.stringify({
+        sender: { name: fromName, email: fromEmail },
+        to: [{ email: to }],
+        subject,
+        textContent: text,
+        htmlContent: html
+      })
+    }).then(async res => {
+      if (!res.ok) {
+        const err = await res.text().catch(() => '');
+        console.error(`Brevo email error ${res.status}: ${err}`);
+      }
+      return res.ok;
+    }).catch(err => {
+      console.error('Brevo email fetch failed:', err.message);
+      return false;
+    });
+    pendingAsync.push(p);
+    return p;
+  };
+}
+if (E.ADMIN_EMAILS || E.BREVO_FROM_EMAIL) {
+  providers.adminEmails = (E.ADMIN_EMAILS || E.BREVO_FROM_EMAIL || '')
+    .split(',')
+    .map(x => x.trim().toLowerCase())
+    .filter(Boolean);
+}
 
 const core = createCore({
   load: () => mem,
@@ -150,7 +190,7 @@ module.exports = async (req, res) => {
       }
     }
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify({ ok: true, kvConfigured, kvOk, error: errMsg, demo: E.HOMIE_DEMO !== '0' }));
+    return res.end(JSON.stringify({ ok: true, kvConfigured, kvOk, emailConfigured: !!providers.email, error: errMsg, demo: E.HOMIE_DEMO !== '0' }));
   }
 
   if (!url.pathname.startsWith('/api/')) {
@@ -161,6 +201,7 @@ module.exports = async (req, res) => {
   try {
     mem = await loadState();
     dirty = false;
+    pendingAsync = [];
 
     // Ensure core initializes/seeds when KV is empty
     const nowTs = Date.now();
@@ -181,7 +222,11 @@ module.exports = async (req, res) => {
     const r = await core.api(req.method, url.pathname.slice(4) + url.search, json, token);
     if (r.debug) console.error(r.debug);
 
-    // Always await Redis write before returning response on serverless
+    // Always await Redis write and any outbound OTP email before returning on serverless
+    if (pendingAsync.length) {
+      await Promise.allSettled(pendingAsync);
+      pendingAsync = [];
+    }
     if (dirty && mem) {
       await saveState(mem);
       dirty = false;
