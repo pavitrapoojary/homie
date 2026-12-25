@@ -917,7 +917,7 @@
         <div class="listrow" style="cursor:default"><span class="grow label">Sounds</span>${sw('sounds', H.soundsOn())}</div></div>
       <div class="card mt12" style="padding:0 16px">
         <div class="listrow" style="cursor:default"><span class="grow label">Language</span><div class="row gap8"><button class="chip ${(H.store.get('homie.c.lang') || 'en') === 'en' ? 'on' : ''}" data-lang="en">English</button><button class="chip ${H.store.get('homie.c.lang') === 'hi' ? 'on' : ''}" data-lang="hi">हिन्दी</button></div></div>
-        <a class="listrow" href="https://wa.me/919000000001?text=${encodeURIComponent('Hi Homie, I need help.')}" target="_blank" rel="noopener" style="color:inherit;font-weight:400">${I('question')}<span class="grow label">Help</span>${I('whatsapp-logo')}</a>
+        <a class="listrow" href="https://wa.me/917499197779?text=${encodeURIComponent('Hi Homie, I need help.')}" target="_blank" rel="noopener" style="color:inherit;font-weight:400">${I('question')}<span class="grow label">Help</span>${I('whatsapp-logo')}</a>
         <button class="listrow" data-a="refunds">${I('receipt')}<span class="grow label">Refunds and cancelling</span>${I('caret-right')}</button>
         <button class="listrow" data-a="terms">${I('shield-check')}<span class="grow label">Terms and privacy</span>${I('caret-right')}</button></div>
       ${u ? `<div class="col mt24"><button class="btn secondary" data-a="logout">Log out</button><button class="btn dangertext" style="width:100%" data-a="delete">Delete my account</button></div>` : ''}

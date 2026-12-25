@@ -684,7 +684,7 @@
     await loadK(); if (S.k.status !== 'in_review') return routeByStatus(true);
     shell(`<div class="screen" style="padding-top:16px"><div class="row between mb8" style="justify-content:flex-end">${refreshBtn()}</div>${H.houseSVG('waiting')}<h1 class="center">${t("We're checking your papers")}</h1><p class="bodyL center mt8">${t("It usually takes a day. We'll message you the moment it's done.")}</p>
       <div class="steps steps3" style="margin-top:32px"><div class="bar" style="width:33.33%"></div><div class="st on"><i>${I('paper-plane-tilt', 'fill')}</i>${t('Sent')}</div><div class="st on cur"><i>${I('shield-check', 'fill')}</i>${t('Being checked')}</div><div class="st"><i>${I('storefront')}</i>${t('Decision')}</div></div>
-      <a class="btn secondary mt32" href="https://wa.me/919000000001?text=${encodeURIComponent('Hi Homie, I sent my kitchen for checking.')}" target="_blank" rel="noopener">${I('whatsapp-logo')} ${t('Message us on WhatsApp')}</a>
+      <a class="btn secondary mt32" href="https://wa.me/917499197779?text=${encodeURIComponent('Hi Homie, I sent my kitchen for checking.')}" target="_blank" rel="noopener">${I('whatsapp-logo')} ${t('Message us on WhatsApp')}</a>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px" class="mt16"><button class="btn text" style="width:100%" data-a="lang">${I('translate')} ${t('Language')}</button><button class="btn text" style="width:100%" data-a="out">${t('Log out')}</button></div></div>`, null, !!silent);
     const rf = $('[data-a=refresh]');
     if (rf) rf.onclick = async () => { rf.classList.add('spin'); try { await loadK(); if (S.k.status !== 'in_review') return routeByStatus(true); await waiting(p, true); } finally { const r2 = $('[data-a=refresh]'); if (r2) setTimeout(() => r2.classList.remove('spin'), 450); } };
@@ -929,7 +929,7 @@
       <div id="ho"><h1 class="center">${t('Hand over to {name}', { name: esc(o.customerName) })}</h1><p class="body center mt4">${esc(o.items.map(i => i.qty + ' × ' + i.name).join(', '))}</p>
       <p class="label center mt16">${t('Ask for the 4-digit code')}</p><div class="otp mt8" id="cb">${'<input readonly tabindex="-1">'.repeat(4)}</div><p class="center err mt8 hidden" id="cm"></p>
       <div class="numpad mt16">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '⌫', 0, ''].map(x => x === '' ? '<span></span>' : `<button data-k="${x}">${x}</button>`).join('')}</div>
-      <div class="row mt16 wrap" style="justify-content:center">${o.customerPhone ? `<a class="btn text" href="tel:+91${o.customerPhone}">${I('phone')} ${t('Call {name}', { name: esc(o.customerName) })}</a>` : ''}<a class="btn text hidden" id="ch" href="https://wa.me/919000000001?text=${encodeURIComponent('Pickup code problem for order ' + o.short)}" target="_blank" rel="noopener">${I('whatsapp-logo')} ${t('Contact Homie')}</a>
+      <div class="row mt16 wrap" style="justify-content:center">${o.customerPhone ? `<a class="btn text" href="tel:+91${o.customerPhone}">${I('phone')} ${t('Call {name}', { name: esc(o.customerName) })}</a>` : ''}<a class="btn text hidden" id="ch" href="https://wa.me/917499197779?text=${encodeURIComponent('Pickup code problem for order ' + o.short)}" target="_blank" rel="noopener">${I('whatsapp-logo')} ${t('Contact Homie')}</a>
       ${slotOver ? `<button class="btn dangertext" data-a="noshow">${t('Mark no-show')}</button>` : ''}</div></div></div>`);
     const a = app(); $('[data-a=back]', a).onclick = () => H.back('/orders');
     if (o.codeTries >= 3) $('#ch').classList.remove('hidden');
@@ -1065,7 +1065,7 @@
         ${e.paid.length ? `<div class="hr" style="margin:12px 0"></div><div class="label mb8">${t('Paid')}</div>${e.paid.map(p => `<div class="row between mt8"><div class="row gap12"><span class="ic-tile leaf">${I('check-circle', 'fill')}</span><div><div class="body" style="color:var(--ink);font-weight:600">${esc(H.dt(p.paidAt))}</div><div class="caption">UTR ${esc(p.utr)}</div></div></div><span class="price ok">${H.rupees(p.amount)}</span></div>`).join('')}` : ''}
       </div>
       ${e.rated ? `<div class="sec-head mt24"><h2>${I('heart', 'fill')} How it tasted</h2><span class="pill green">${e.rated} ratings</span></div><div class="card mt12"><div class="row between"><div class="label">${e.homePct}% said just like home</div><span class="price" style="color:var(--heart)">${e.homePct}%</span></div><div class="bar-h mt8"><i style="width:${e.homePct}%;background:linear-gradient(90deg,#F2788A,var(--heart))"></i></div>${e.tags.length ? `<div class="chips wrap mt12">${e.tags.map(([x, n]) => `<span class="pill new">${esc(x)} × ${n}</span>`).join('')}</div>` : ''}<p class="caption mt8">From ${e.rated} ratings</p></div>` : ''}
-      <a class="earn-help" href="https://wa.me/919000000001?text=${encodeURIComponent('Hi Homie, I have a question about a payout.')}" target="_blank" rel="noopener">${t('Questions about a payout? Message us on WhatsApp.')} ${I('whatsapp-logo')}</a></div>`, '/earnings', !!silent);
+      <a class="earn-help" href="https://wa.me/917499197779?text=${encodeURIComponent('Hi Homie, I have a question about a payout.')}" target="_blank" rel="noopener">${t('Questions about a payout? Message us on WhatsApp.')} ${I('whatsapp-logo')}</a></div>`, '/earnings', !!silent);
     const a = app();
     const bl = $('[data-a=bell]', a); if (bl) bl.onclick = openNotes;
     const rf = $('[data-a=refresh]', a);
@@ -1137,7 +1137,7 @@
         <button class="listrow" data-a="test">${I('speaker-simple-high')}<span class="grow label">Test the new-order sound</span></button></div>
       <div class="card mt12" style="padding:0 16px">
         <button class="listrow" data-a="pause">${I('pause-circle')}<div class="grow"><div class="label">${t('Pause my kitchen')}</div><div class="caption">${k.pausedUntil ? 'Paused' + (k.pausedUntil !== 'indefinite' ? ' until ' + esc(H.dayLabel(k.pausedUntil)) : '') : 'Going away? Stop orders for a while'}</div></div></button>
-        <a class="listrow" style="color:inherit;font-weight:400" href="https://wa.me/919000000001?text=${encodeURIComponent('Hi Homie, I need help with my kitchen.')}" target="_blank" rel="noopener">${I('question')}<span class="grow label">${t('Help')}</span>${I('whatsapp-logo')}</a></div>
+        <a class="listrow" style="color:inherit;font-weight:400" href="https://wa.me/917499197779?text=${encodeURIComponent('Hi Homie, I need help with my kitchen.')}" target="_blank" rel="noopener">${I('question')}<span class="grow label">${t('Help')}</span>${I('whatsapp-logo')}</a></div>
       <button class="btn secondary mt24" data-a="out">${t('Log out')}</button></div>`, '/me');
     const a = app();
     const patch = async b => { try { S.k = await H.api('PATCH', '/cook/me', b); H.toast('Saved'); render(me); } catch (e) { H.err(e); } };
