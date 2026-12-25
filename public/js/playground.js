@@ -338,14 +338,14 @@
     custLogin: () => act(async () => {
       sandboxTokens.customer = state.bgTokens.customer;
       state.loggedIn.customer = true;
-      addLog('Logged in as Priya (no OTP, zero DB save).');
+      addLog('Logged in as Priya (pre-filled email + mobile, zero DB save).');
       loadFrame('/kitchens', true);
     }),
     custGuest: () => act(async () => {
       sandboxTokens.customer = null;
       state.loggedIn.customer = false;
-      addLog('Switched to Guest mode — browse freely without logging in.');
-      loadFrame('/kitchens', true);
+      addLog('Showing real Customer login gate (Email OTP → Mobile number, no OTP).');
+      loadFrame('/login', true);
     }),
     custCity: city => act(async () => {
       const c = CITIES[city];
@@ -516,7 +516,7 @@
     adminOtpLogin: () => act(async () => {
       sandboxTokens.admin = null;
       state.loggedIn.admin = false;
-      addLog('Showing real Admin OTP screen (try 9000000001).');
+      addLog('Showing real Admin Email OTP login screen.');
       loadFrame('/', true);
     }),
     adminNewApp: () => act(async () => {
@@ -595,13 +595,13 @@
         <div class="dock-head">
           <div class="dh-title"><i class="ph-fill ph-fork-knife"></i> Customer Playground</div>
           <div class="dh-sub">Browse, favourite, order &amp; simulate what the cook does — zero DB save.</div>
-          <div class="dh-status"><span class="live-dot"></span> ${state.loggedIn.customer ? 'Priya · Logged in' : 'Guest mode'} · ${esc(statusLabel)}</div>
+          <div class="dh-status"><span class="live-dot"></span> ${state.loggedIn.customer ? 'Priya · Logged in' : 'Logged out (Login gate)'} · ${esc(statusLabel)}</div>
         </div>
         <div class="dgroup">
           <div class="dgroup-title"><span>Session &amp; City</span><span>Instant</span></div>
           <div class="drow2">
             <button class="dbtn ${state.loggedIn.customer ? 'primary' : ''}" data-act="custLogin"><i class="ph-fill ph-user-circle"></i> Priya (In)</button>
-            <button class="dbtn ${!state.loggedIn.customer ? 'primary' : ''}" data-act="custGuest"><i class="ph ph-user"></i> Guest</button>
+            <button class="dbtn ${!state.loggedIn.customer ? 'primary' : ''}" data-act="custGuest"><i class="ph ph-envelope-simple"></i> Try Login</button>
           </div>
           <div class="dchips mt4">
             ${Object.keys(CITIES).map(c => `<button class="dchip" data-city="${c}">${c}${c === 'Mumbai' ? ' (waitlist)' : ''}</button>`).join('')}

@@ -583,11 +583,146 @@
     refreshFn = () => { if (!$('.sheet')) render(plate); };
   }
 
-  /* ---------- C-08 Email OTP ---------- */
+  /* ---------- C-08 Full-Screen Login Gate (Email OTP -> Mobile Number, no OTP) ---------- */
+  const hasPhone = u => !!(u && String(u.phone || '').replace(/\D/g, '').length === 10);
+  const isReady = () => !!(S.user && H.token() && hasPhone(S.user));
+  const afterAuthRoute = () => {
+    const nxt = S.nextHash;
+    S.nextHash = null;
+    if (nxt && nxt !== '/login' && nxt !== '/') return nxt;
+    return !S.home && !(S.user && S.user.homeState) && !H.store.get('homie.c.homeSkipped') ? '/home-state' : !S.loc ? '/location' : '/kitchens';
+  };
+  function loginGate() {
+    if (isReady()) { H.nav(afterAuthRoute(), true); return; }
+    const a = app(); a.className = 'app notabs';
+    let step = (S.user && H.token() && !hasPhone(S.user)) ? 3 : 1;
+    let email = (S.user && S.user.email) || '';
+    let devCode = null;
+    const draw = () => {
+      if (step === 1) {
+        a.innerHTML = `<div class="screen" style="max-width:420px;margin:0 auto;padding:44px 20px 32px">
+          <div style="text-align:center;margin-bottom:24px"><img src="img/logo-sm.png" alt="homie" style="width:156px;mix-blend-mode:multiply"></div>
+          <h1 style="text-align:center">Welcome home</h1>
+          <p class="bodyL mt8" style="text-align:center">Sign in with your email to explore home-cooked meals near you.</p>
+          <div class="card mt24" style="padding:20px">
+            <div class="field" style="margin-top:0">
+              <label for="lgEm">Email address</label>
+              <input id="lgEm" class="input" type="email" inputmode="email" placeholder="you@example.com" autocomplete="email" value="${esc(email)}">
+              <div class="msg hidden" id="lgErr"></div>
+            </div>
+            <button type="button" class="btn primary mt16" data-a="send">Send code ${I('arrow-right')}</button>
+          </div>
+          <p class="caption center mt16">We'll email you a 6-digit verification code. No password needed.</p>
+        </div>`;
+        const inp = $('#lgEm', a); setTimeout(() => { try { inp.focus(); } catch (e) { } }, 80);
+        const go = () => H.busy($('[data-a=send]', a), async () => {
+          email = inp.value.trim().toLowerCase();
+          $('#lgErr', a).classList.add('hidden');
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+            $('#lgErr', a).innerHTML = I('warning-circle') + ' Enter a valid email address.';
+            $('#lgErr', a).classList.remove('hidden'); return;
+          }
+          try {
+            const r = await H.api('POST', '/auth/otp', { email, role: 'customer' });
+            devCode = r.devCode; step = 2; draw();
+          } catch (e) {
+            $('#lgErr', a).innerHTML = I('warning-circle') + ' ' + esc(e.message);
+            $('#lgErr', a).classList.remove('hidden');
+          }
+        });
+        $('[data-a=send]', a).onclick = go;
+        inp.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); go(); } };
+      } else if (step === 2) {
+        a.innerHTML = `<div class="screen" style="max-width:420px;margin:0 auto;padding:44px 20px 32px">
+          <div style="text-align:center;margin-bottom:20px"><img src="img/logo-sm.png" alt="homie" style="width:136px;mix-blend-mode:multiply"></div>
+          <h1 style="text-align:center">Check your email</h1>
+          <p class="bodyL mt8" style="text-align:center">Enter the 6-digit code sent to <b>${esc(email)}</b><br><span class="caption">(Check Spam / Promotions if not seen)</span></p>
+          <div class="card mt24" style="padding:20px">
+            <div class="otp" id="lgOtp"></div>
+            <div class="msg mt8 hidden center" id="lgErr" style="justify-content:center"></div>
+            ${H.devHint(devCode)}
+            <p class="body center mt16" id="lgRs"></p>
+            <button type="button" class="btn text mt8" style="width:100%" data-a="chg">Change email</button>
+          </div>
+        </div>`;
+        const box = H.otpBoxes($('#lgOtp', a), async code => {
+          try {
+            const r = await H.api('POST', '/auth/verify', { email, code, role: 'customer', homeState: S.home });
+            H.setToken(r.token); S.user = r.user; afterLogin();
+            if (!hasPhone(S.user) || !S.user.name) { step = 3; draw(); }
+            else { H.haptic('success'); H.nav(afterAuthRoute(), true); }
+          } catch (e) {
+            const m = $('#lgErr', a); m.innerHTML = I('warning-circle') + ' ' + esc(e.message); m.classList.remove('hidden');
+            box.clear(); H.haptic('warning');
+            if (e.data && e.data.devCode) { devCode = e.data.devCode; const k = $('.demo-hint .kbd', a); if (k) k.textContent = devCode; }
+          }
+        });
+        let s = 30; const rs = $('#lgRs', a);
+        const tk = () => {
+          if (!rs.isConnected) return clearInterval(iv);
+          rs.innerHTML = s > 0 ? `Resend code in 0:${String(s).padStart(2, '0')}` : `<button type="button" class="btn text" data-a="re">Resend code</button>`;
+          if (s <= 0) {
+            clearInterval(iv);
+            $('[data-a=re]', a).onclick = async () => {
+              try { const r = await H.api('POST', '/auth/otp', { email, role: 'customer', resend: true }); devCode = r.devCode; draw(); } catch (e) { H.err(e); }
+            };
+          }
+          s--;
+        };
+        const iv = setInterval(tk, 1000); tk();
+        $('[data-a=chg]', a).onclick = () => { clearInterval(iv); step = 1; draw(); };
+      } else {
+        a.innerHTML = `<div class="screen" style="max-width:420px;margin:0 auto;padding:44px 20px 32px">
+          <div style="text-align:center;margin-bottom:20px"><img src="img/logo-sm.png" alt="homie" style="width:136px;mix-blend-mode:multiply"></div>
+          <h1 style="text-align:center">One last quick step</h1>
+          <p class="bodyL mt8" style="text-align:center">Share your mobile number so home cooks can coordinate your pickup. No OTP needed.</p>
+          <div class="card mt24" style="padding:20px">
+            ${!S.user || !S.user.name ? `<div class="field" style="margin-top:0"><label for="lgNm">Your first name</label><input id="lgNm" class="input" autocomplete="given-name" maxlength="30" placeholder="e.g. Priya" value="${esc((S.user && S.user.name) || '')}"></div>` : ''}
+            <div class="field" style="${!S.user || !S.user.name ? '' : 'margin-top:0'}">
+              <label for="lgPh">Mobile number</label>
+              <div class="prefix"><span>+91</span><input id="lgPh" type="tel" inputmode="numeric" maxlength="10" placeholder="9876543210" autocomplete="tel-national" value="${esc((S.user && S.user.phone) || '')}"></div>
+              <div class="msg hidden" id="lgErr"></div>
+              <p class="help">No verification code will be sent to this number.</p>
+            </div>
+            <button type="button" class="btn primary mt16" data-a="save">Continue to kitchens ${I('arrow-right')}</button>
+          </div>
+        </div>`;
+        const ph = $('#lgPh', a);
+        const nm = $('#lgNm', a);
+        ph.oninput = () => { const c = ph.value.replace(/\D/g, '').slice(-10); if (ph.value !== c) ph.value = c; };
+        setTimeout(() => { try { (nm || ph).focus(); } catch (e) { } }, 80);
+        const go = () => H.busy($('[data-a=save]', a), async () => {
+          const phone = ph.value.replace(/\D/g, '');
+          const nameVal = nm ? nm.value.trim() : (S.user && S.user.name) || '';
+          $('#lgErr', a).classList.add('hidden');
+          if (nm && !nameVal) { nm.classList.add('bad'); nm.focus(); return; }
+          if (phone.length !== 10) {
+            $('#lgErr', a).innerHTML = I('warning-circle') + ' Enter a 10-digit mobile number.';
+            $('#lgErr', a).classList.remove('hidden'); ph.focus(); return;
+          }
+          try {
+            const payload = { phone };
+            if (nm) payload.name = nameVal;
+            S.user = await H.api('PATCH', '/me', payload);
+            H.haptic('success');
+            H.nav(afterAuthRoute(), true);
+          } catch (e) {
+            $('#lgErr', a).innerHTML = I('warning-circle') + ' ' + esc(e.message);
+            $('#lgErr', a).classList.remove('hidden');
+          }
+        });
+        $('[data-a=save]', a).onclick = go;
+        ph.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); go(); } };
+      }
+    };
+    draw();
+  }
+
+  /* ---------- C-08 Email OTP Modal (fallback when invoked directly) ---------- */
   function ensureLogin(cookTitle, phoneOnly) {
-    if (S.user && H.token()) return Promise.resolve(S.user);
+    if (isReady()) return Promise.resolve(S.user);
     return new Promise(res => {
-      let email = '', done = false;
+      let email = (S.user && S.user.email) || '', done = false;
       const sh = H.sheet('<div id="lg"></div>', { onClose: () => { if (!done) res(null); } });
       const el = $('#lg', sh.el);
       const step1 = () => {
@@ -617,7 +752,7 @@
           try {
             const r = await H.api('POST', '/auth/verify', { email, code, role: 'customer', homeState: S.home });
             H.setToken(r.token); S.user = r.user; afterLogin();
-            if (r.isNew || !r.user.name) step3(); else finish();
+            if (!hasPhone(S.user) || !r.user.name) step3(); else finish();
           } catch (e) { const m = $('#oe', el); m.innerHTML = I('warning-circle') + ' ' + esc(e.message); m.classList.remove('hidden'); box.clear(); H.haptic('warning'); if (e.data && e.data.devCode) $('.demo-hint .kbd', el) && ($('.demo-hint .kbd', el).textContent = e.data.devCode); }
         });
         let s = 30; const rs = $('#rs', el);
@@ -626,13 +761,23 @@
         $('[data-a=chg]', el).onclick = step1;
       };
       const step3 = () => {
-        if (phoneOnly) { finish(); return; }
-        el.innerHTML = `<h2>What should ${esc(cookTitle || 'the cook')} call you?</h2><div class="field"><label for="nm">Your first name</label><input id="nm" class="input" autocomplete="given-name" maxlength="30"></div><button class="btn primary mt24" data-a="ok">Continue</button>`;
-        const inp = $('#nm', el); setTimeout(() => inp.focus(), 100);
-        $('[data-a=ok]', el).onclick = async () => { if (!inp.value.trim()) return inp.classList.add('bad'); S.user = await H.api('PATCH', '/me', { name: inp.value.trim() }); finish(); };
+        el.innerHTML = `<h2>Add your details</h2><p class="bodyL mt8">No OTP will be sent to your mobile number.</p>
+          ${!S.user || !S.user.name ? `<div class="field"><label for="nm">Your first name</label><input id="nm" class="input" autocomplete="given-name" maxlength="30"></div>` : ''}
+          <div class="field"><label for="ph2">Mobile number</label><div class="prefix"><span>+91</span><input id="ph2" type="tel" inputmode="numeric" maxlength="10" placeholder="9876543210" value="${esc((S.user && S.user.phone) || '')}"></div></div>
+          <button class="btn primary mt24" data-a="ok">Continue</button>`;
+        const nm = $('#nm', el), ph = $('#ph2', el);
+        ph.oninput = () => ph.value = ph.value.replace(/\D/g, '').slice(-10);
+        setTimeout(() => (nm || ph).focus(), 100);
+        $('[data-a=ok]', el).onclick = async () => {
+          if (nm && !nm.value.trim()) return nm.classList.add('bad');
+          if (ph.value.length !== 10) return ph.classList.add('bad');
+          const payload = { phone: ph.value };
+          if (nm) payload.name = nm.value.trim();
+          S.user = await H.api('PATCH', '/me', payload); finish();
+        };
       };
       const finish = () => { done = true; sh.close(); H.haptic('success'); res(S.user); };
-      step1();
+      if (S.user && H.token() && !hasPhone(S.user)) step3(); else step1();
     });
   }
   function afterLogin() {
@@ -906,7 +1051,7 @@
     const u = S.user, pr = (u && u.prefs) || {};
     const sw = (k, on, dis) => `<button class="switch ${on ? 'on' : ''}" data-sw="${k}" ${dis ? 'disabled' : ''} role="switch" aria-checked="${on}"></button>`;
     shell(`<div class="screen"><div class="topbar"><span class="title">Profile</span></div>
-      ${u ? `<div class="card"><div class="field" style="margin-top:0"><label for="nm">Name</label><input id="nm" class="input" value="${esc(u.name)}" maxlength="30"></div><div class="field"><label>Phone</label><div class="input" style="display:flex;align-items:center;background:var(--cream)">+91 ${esc(u.phone)}</div></div></div>` : `<div class="card"><h3>Log in to see your plates</h3><p class="body mt4">We only ask for your number when you order.</p><button class="btn primary mt12" data-a="login">Log in</button></div>`}
+      ${u ? `<div class="card"><div class="field" style="margin-top:0"><label for="nm">Name</label><input id="nm" class="input" value="${esc(u.name)}" maxlength="30"></div>${u.email ? `<div class="field"><label>Email</label><div class="input" style="display:flex;align-items:center;background:var(--cream)">${esc(u.email)}</div></div>` : ''}<div class="field"><label for="ph">Phone</label><div class="prefix"><span>+91</span><input id="ph" type="tel" inputmode="numeric" maxlength="10" value="${esc(u.phone || '')}"></div></div></div>` : `<div class="card"><h3>Log in to see your plates</h3><p class="body mt4">Sign in with your email OTP to browse kitchens.</p><button class="btn primary mt12" data-a="login">Log in</button></div>`}
       <div class="card mt12" style="padding:0 16px">
         <button class="listrow" data-a="home">${I('house')}<span class="grow label">Home state</span><span class="body">${esc((u && u.homeState) || S.home || 'Not set')}</span><span class="green label">Change</span></button>
         <button class="listrow" data-a="loc">${I('map-pin')}<span class="grow label">Location</span><span class="body ellipsis" style="max-width:40%">${esc(S.loc ? S.loc.area : 'Not set')}</span><span class="green label">Change</span></button></div>
@@ -925,6 +1070,10 @@
     const a = app();
     const l = $('[data-a=login]', a); if (l) l.onclick = async () => { if (await ensureLogin(null)) render(profile); };
     const nm = $('#nm', a); if (nm) nm.onchange = async () => { if (!nm.value.trim()) return; S.user = await H.api('PATCH', '/me', { name: nm.value.trim() }); H.toast('Saved'); };
+    const ph = $('#ph', a); if (ph) {
+      ph.oninput = () => { const c = ph.value.replace(/\D/g, '').slice(-10); if (ph.value !== c) ph.value = c; };
+      ph.onchange = async () => { if (ph.value.length !== 10) return H.toast('Enter a 10-digit mobile number.'); try { S.user = await H.api('PATCH', '/me', { phone: ph.value }); H.toast('Saved'); } catch (e) { H.err(e); } };
+    }
     $('[data-a=home]', a).onclick = () => H.nav('/home-state?edit=1');
     $('[data-a=loc]', a).onclick = () => H.nav('/location');
     $$('[data-sw]', a).forEach(b => b.onclick = async () => {
@@ -935,10 +1084,10 @@
     $$('[data-lang]', a).forEach(b => b.onclick = () => { H.store.set('homie.c.lang', b.dataset.lang); if (S.user) H.api('PATCH', '/me', { lang: b.dataset.lang }); $$('[data-lang]', a).forEach(x => x.classList.toggle('on', x === b)); if (b.dataset.lang === 'hi') H.toast('हिन्दी जल्द आ रही है। Hindi is coming soon.'); });
     $('[data-a=refunds]', a).onclick = () => H.sheet(`<h2>Refunds and cancelling</h2><div class="bodyL mt12 col gap12"><p style="margin:0">Cancel any time before the kitchen closes. You get a full refund.</p><p style="margin:0">If the cook can't make your plate, or doesn't reply in time, you get a full refund.</p><p style="margin:0">After the kitchen closes, your plate is cooked fresh for you. Cancelling is closed then.</p><p style="margin:0">If you miss your pickup time, we can't refund the plate.</p><p style="margin:0">Refunds go back to the account you paid from. Banks take 3 to 5 working days.</p><p style="margin:0">Something wrong with your plate? Tap Help and tell us.</p></div>`);
     $('[data-a=terms]', a).onclick = () => H.sheet(`<h2>Terms and privacy</h2><div class="bodyL mt12 col gap12"><p style="margin:0">Homie connects you with home cooks. Each cook has an FSSAI licence or registration that we check by hand.</p><p style="margin:0">We use your phone number to send order updates. We use your location only to show how far kitchens are. We never share it.</p><p style="margin:0">Cooks see your first name and your order. They see your number only after they accept.</p><p style="margin:0">You can delete your account at any time from this screen.</p></div>`);
-    const lo = $('[data-a=logout]', a); if (lo) lo.onclick = async () => { await H.api('POST', '/auth/logout').catch(() => { }); H.setToken(null); S.user = null; render(profile); };
+    const lo = $('[data-a=logout]', a); if (lo) lo.onclick = async () => { await H.api('POST', '/auth/logout').catch(() => { }); H.setToken(null); S.user = null; H.nav('/login', true); };
     const de = $('[data-a=delete]', a); if (de) de.onclick = async () => {
       const v = await H.dialog({ title: 'Delete your account?', sub: 'Your name, number and favourites will be removed. This cannot be undone.', buttons: [{ label: 'Keep my account', value: 0 }, { label: 'Delete my account', kind: 'dangertext', value: 1 }] });
-      if (v) try { await H.api('DELETE', '/me'); H.setToken(null); S.user = null; H.toast('Your account is deleted.'); render(profile); } catch (e) { H.err(e); }
+      if (v) try { await H.api('DELETE', '/me'); H.setToken(null); S.user = null; H.toast('Your account is deleted.'); H.nav('/login', true); } catch (e) { H.err(e); }
     };
   }
 
@@ -965,17 +1114,36 @@
   /* ---------- boot ---------- */
   async function boot() {
     await H.init();
-    H.onLogout = () => { S.user = null; };
+    H.onLogout = () => { S.user = null; H.nav('/login', true); };
     if (H.token()) { try { S.user = await H.api('GET', '/me'); if (S.user.role !== 'customer') { H.setToken(null); S.user = null; } } catch (e) { S.user = null; } }
     if (S.user) afterLogin(); else H.listen('anon', onEvent);
     H.event('app_opened', {});
     const m = location.pathname.match(/\/k\/([\w-]+)/); if (m) location.hash = '#/k/' + m[1];
     const kq = new URLSearchParams(location.search).get('k'); if (kq) location.hash = '#/k/' + kq;
     if (S.user) { try { const d = await H.api('GET', '/orders'); S.activeCount = d.active.length; const due = d.feedbackDue.find(o => H.now() - (o.paidAt || 0) > 0); } catch (e) { } }
+    const guard = (fn, path) => p => {
+      if (!isReady()) {
+        S.nextHash = path && p && p.id ? path.replace(':id', p.id) : (path || location.hash.slice(1) || '/kitchens');
+        H.nav('/login', true);
+        return;
+      }
+      return fn(p);
+    };
     const routes = {
-      '/': () => sessionStorage.getItem('homie.splash') ? H.nav(!S.home && !(S.user && S.user.homeState) && !H.store.get('homie.c.homeSkipped') ? '/home-state' : !S.loc ? '/location' : '/kitchens', true) : splash(),
-      '/home-state': homeState, '/location': location_, '/kitchens': kitchens, '/k/:id': cookPage, '/plate': plate,
-      '/order/:id': orderPage, '/orders': orders, '/favs': favs, '/profile': profile
+      '/': () => {
+        if (!sessionStorage.getItem('homie.splash')) return splash();
+        return H.nav(isReady() ? afterAuthRoute() : '/login', true);
+      },
+      '/login': loginGate,
+      '/home-state': guard(homeState, '/home-state'),
+      '/location': guard(location_, '/location'),
+      '/kitchens': guard(kitchens, '/kitchens'),
+      '/k/:id': guard(cookPage, '/k/:id'),
+      '/plate': guard(plate, '/plate'),
+      '/order/:id': guard(orderPage, '/order/:id'),
+      '/orders': guard(orders, '/orders'),
+      '/favs': guard(favs, '/favs'),
+      '/profile': guard(profile, '/profile')
     };
     if (!location.hash && !sessionStorage.getItem('homie.splash')) location.hash = '#/';
     H.router(routes, render);

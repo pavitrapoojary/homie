@@ -553,6 +553,11 @@
     on('PATCH', '/me', (c, b) => {
       const u = need(c);
       if (b.name != null) u.name = String(b.name).trim().slice(0, 40);
+      if (b.phone != null) {
+        const ph = cleanPhone(b.phone);
+        if (ph.length !== 10) fail(400, 'Enter a 10-digit mobile number.');
+        u.phone = ph;
+      }
       if (b.homeState !== undefined) { u.homeState = b.homeState; if (b.homeState) track('home_state_chosen', u, { state: b.homeState }); }
       if (b.prefs) u.prefs = Object.assign(u.prefs || {}, b.prefs);
       if (b.lang) u.lang = b.lang;
